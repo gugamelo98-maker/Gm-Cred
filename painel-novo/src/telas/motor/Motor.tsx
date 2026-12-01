@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { dadosPost } from '@/api/aoVivo';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Copy, ExternalLink, Loader2, RotateCcw, Send, Trophy, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Copy, ExternalLink, Loader2, RotateCcw, Send, Trophy, XCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { BANCOS, nomeBanco, rotuloBanco } from '@/util/bancos';
 import { Etiqueta, Modal, Titulo, Vazio, type Cor } from '@/componentes/ui';
@@ -252,7 +252,10 @@ export default function Motor() {
   const [params, setParams] = useSearchParams();
   const logado = true;
   const setLogado = (_: boolean) => { /* sessão é a do painel */ };
-  const { usuario } = useDados();
+  const { usuario, estado } = useDados();
+  // veio de uma conversa: botão para voltar direto nela
+  const voltaId = params.get('c');
+  const voltaCliente = voltaId ? estado?.clientes.find(x => x.id === voltaId) : null;
   const [regras, setRegras] = useState<RegrasComissao | null>(null);
   useEffect(() => { painel.eu().then(r => setRegras(r.comissao)).catch(() => {}); }, []);
   const [cpf, setCpf] = useState(mascaraCpf(params.get('cpf') ?? ''));
@@ -332,7 +335,7 @@ export default function Motor() {
     // CPF vindo de outra aba (link): consulta uma vez e tira da URL, para atualizar a página não simular de novo
     // se já tem consulta desse CPF nas últimas 24h, abre nela (para digitar) em vez de simular de novo
     if (params.get('cpf') && cpfOk) {
-      setParams({}, { replace: true });
+      setParams(params.get('c') ? { c: params.get('c')! } : {}, { replace: true });
       dadosPost<{ id: number | null }>('motor_ultima', { cpf: soDigitos(cpf) })
         .then(r => (r.id ? acompanhar(null, null, r.id) : consultar()))
         .catch(() => consultar());
@@ -350,6 +353,7 @@ export default function Motor() {
   return (
     <div>
       <Titulo titulo="Motor de Crédito" sub="Cola o CPF: consulta CLT e FGTS na V8, Unno e HUB e mostra primeiro o que mais comissiona."
+        acoes={voltaId ? <Link className="bt" to={`/conversas?c=${voltaId}`}><ArrowLeft size={16} /> Voltar para a conversa{voltaCliente ? ` de ${voltaCliente.nome.split(' ')[0]}` : ''}</Link> : undefined}
 />
 
       <div className="cartao mb-5 p-4">

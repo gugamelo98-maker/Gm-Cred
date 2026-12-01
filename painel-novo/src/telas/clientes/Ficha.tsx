@@ -65,7 +65,7 @@ export default function Ficha({ cliente, fechar }: { cliente: Cliente | null; fe
   const L = (r: string, v: React.ReactNode) => <div><dt className="text-xs text-apagado">{r}</dt><dd className="num text-sm">{v ?? '—'}</dd></div>;
   return (
     <Modal aberto fechar={fechar} titulo={c.nome} largura="max-w-2xl" rodape={<>
-      {c.cpf && <Link className="bt" to={`/motor?cpf=${c.cpf}`}><Calculator size={16} /> Motor de crédito</Link>}
+      {c.cpf && <Link className="bt" to={`/motor?cpf=${c.cpf}&c=${c.id}`}><Calculator size={16} /> Motor de crédito</Link>}
       <Link className="bt bt-pri" to={`/conversas?c=${c.id}`}><MessageCircle size={16} /> Abrir conversa</Link>
     </>}>
       <div className="mb-4 flex flex-wrap items-center gap-2">
