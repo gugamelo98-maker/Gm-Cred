@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Copy, ExternalLink, Loader2, RotateCcw, Send, X } from 'lucide-react';
+import { CheckCircle2, Copy, ExternalLink, Loader2, RotateCcw, Send, Trophy, X } from 'lucide-react';
+import { painel, type RegrasComissao } from '@/api/painel';
 import { dadosPost } from '@/api/aoVivo';
 import { motor, PARTES, PENDENTE, type ConsultaMotor, type OfertaMotor, type Parte, type ParteId } from '@/api/motor';
 import { Digitacao } from '@/telas/motor/Motor';
 import { brl, dataHora } from '@/util/formato';
-
-const ROTULO: Record<string, string> = {
-  iniciando: 'consultando…', processando: 'consultando…', simulando: 'simulando…', aguardando_termo: 'aguardando termo',
-  aguardando_autorizacao: 'aguardando autorização', ofertas: 'com ofertas', sem_ofertas: 'sem ofertas', sem_margem: 'sem margem',
-  sem_saldo: 'sem saldo', sem_autorizacao: 'sem autorização', sem_adesao: 'sem adesão', erro: 'erro',
-};
 
 const texto = (produto: 'CLT' | 'FGTS', o: OfertaMotor) =>
   produto === 'CLT' ? `${o.prazo}x de ${brl(o.parcela ?? 0)}\nValor liberado: ${brl(o.valor)}` : `Valor liberado: ${brl(o.valor)}`;
@@ -25,10 +20,10 @@ function Copiar({ t }: { t: string }) {
   );
 }
 
-/** maiores valores liberados de um banco (uma por tabela+prazo), para responder o cliente na conversa */
+/** ofertas aprovadas de um banco (uma por tabela+prazo): a que mais comissiona primeiro */
 function melhores(p: Parte | undefined) {
   const vis = new Set<string>();
-  return [...(p?.ofertas ?? [])].sort((a, b) => b.valor - a.valor).filter(o => {
+  return [...(p?.ofertas ?? [])].sort((a, b) => (b.comissao ?? -1) - (a.comissao ?? -1) || b.valor - a.valor).filter(o => {
     const k = o.tabela + '|' + o.prazo; if (vis.has(k)) return false; vis.add(k); return true;
   }).slice(0, 4);
 }
@@ -42,6 +37,15 @@ export default function SimulacaoConversa({ cpf, clienteId, admin, fechar }: { c
   const [rodando, setRodando] = useState(false);
   const [alvo, setAlvo] = useState<{ parte: ParteId; oferta: OfertaMotor } | null>(null);
   const rodada = useRef(0);
+  // colaborador vê a comissão DELE (% sobre o que a GM Cred recebe), igual ao Motor
+  const [regras, setRegras] = useState<RegrasComissao | null>(null);
+  useEffect(() => { if (!admin) painel.eu().then(r => setRegras(r.comissao)).catch(() => {}); }, [admin]);
+  const com = (produto: 'CLT' | 'FGTS', o: OfertaMotor) => {
+    if (o.comissao == null) return null;
+    if (admin) return o.comissao;
+    const pct = produto === 'CLT' ? regras?.clt?.[0]?.pct ?? 30 : regras?.fgts ?? 35;
+    return Math.round(o.comissao * pct) / 100;
+  };
 
   async function acompanhar(primeira: Promise<ConsultaMotor>) {
     const minha = ++rodada.current;
@@ -103,36 +107,52 @@ export default function SimulacaoConversa({ cpf, clienteId, admin, fechar }: { c
         {estado === 'ok' && c && (
           <div className="space-y-3">
             {erro && <div className="text-xs text-red-600">{erro}</div>}
-            {PARTES.map(info => {
-              const p = c.partes[info.id];
-              const lista = melhores(p);
-              const pend = p && PENDENTE.includes(p.situacao);
-              return (
-                <div key={info.id} className="rounded-lg border border-borda">
-                  <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5">
-                    <span className="font-medium">{info.banco} {info.produto}</span>
-                    <span className={'text-xs ' + (p?.situacao === 'ofertas' ? 'font-semibold text-green-600' : 'text-apagado')}>
-                      {pend && <Loader2 size={12} className="mr-1 inline animate-spin" />}{p ? ROTULO[p.situacao] ?? p.situacao : 'não consultado'}
-                    </span>
+            {(() => {
+              const aprovados = PARTES.filter(info => (c.partes[info.id]?.ofertas ?? []).length > 0);
+              const consultando = PARTES.filter(info => { const p = c.partes[info.id]; return p && PENDENTE.includes(p.situacao); });
+              const top = aprovados.flatMap(info => (c.partes[info.id]?.ofertas ?? []).map(o => ({ info, o, v: com(info.produto, o) })))
+                .filter(x => x.v != null).sort((a, b) => (b.v ?? 0) - (a.v ?? 0))[0];
+              const linha = (info: (typeof PARTES)[number], o: OfertaMotor, destaque = false) => {
+                const v = com(info.produto, o);
+                return (
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className={'num font-semibold' + (destaque ? ' text-base' : '')}>{brl(o.valor)}{info.produto === 'CLT' && o.parcela ? <span className="font-normal text-apagado"> · {o.prazo}x {brl(o.parcela)}</span> : null}</div>
+                      <div className="truncate text-xs text-apagado">{o.tabela}{o.banco && o.banco.toUpperCase() !== info.banco.toUpperCase() ? ` · ${o.banco}` : ''}</div>
+                      <div className="num text-xs font-medium text-green-700 dark:text-green-400">{v != null ? `${admin ? 'Comissão' : 'Sua comissão'} ${brl(v)}` : 'comissão não cadastrada'}</div>
+                    </div>
+                    <Copiar t={texto(info.produto, o)} />
+                    <button className={'bt bt-sm' + (destaque ? ' bt-pri' : '')} onClick={() => setAlvo({ parte: info.id, oferta: o })} title="Digitar a proposta com essa oferta"><Send size={12} /> Digitar</button>
                   </div>
-                  {lista.length > 0 ? (
-                    <ul className="divide-y divide-borda">
-                      {lista.map((o, i) => (
-                        <li key={i} className="flex items-center gap-2 px-3 py-1.5">
-                          <div className="min-w-0 flex-1">
-                            <div className="num font-semibold">{brl(o.valor)}{info.produto === 'CLT' && o.parcela ? <span className="font-normal text-apagado"> · {o.prazo}x {brl(o.parcela)}</span> : null}</div>
-                            <div className="truncate text-xs text-apagado">{o.tabela}{o.banco && o.banco.toUpperCase() !== info.banco.toUpperCase() ? ` · ${o.banco}` : ''}{admin && o.comissao ? ` · comissão ${brl(o.comissao)}` : ''}</div>
-                          </div>
-                          <Copiar t={texto(info.produto, o)} />
-                          <button className="bt bt-sm" onClick={() => setAlvo({ parte: info.id, oferta: o })} disabled={pend} title="Digitar a proposta com essa oferta"><Send size={12} /> Digitar</button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : p && !pend && p.mensagem ? <div className="px-3 py-1.5 text-xs text-apagado">{p.mensagem}</div> : null}
-                  {info.produto === 'CLT' && p?.margem != null && p.margem > 0 && <div className="px-3 pb-1.5 text-xs text-apagado">Margem: {brl(p.margem)}</div>}
-                </div>
+                );
+              };
+              return (
+                <>
+                  {top && (
+                    <div className="rounded-lg border-2 border-green-500/60 bg-green-50 p-3 dark:bg-green-950/30">
+                      <div className="mb-1 flex items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400"><Trophy size={13} /> Melhor comissão · {top.info.banco} {top.info.produto}</div>
+                      {linha(top.info, top.o, true)}
+                    </div>
+                  )}
+                  {aprovados.map(info => {
+                    const p = c.partes[info.id];
+                    return (
+                      <div key={info.id} className="rounded-lg border border-borda">
+                        <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5">
+                          <span className="font-medium">{info.banco} {info.produto}</span>
+                          {info.produto === 'CLT' && p?.margem != null && p.margem > 0 && <span className="num text-xs text-apagado">margem {brl(p.margem)}</span>}
+                        </div>
+                        <ul className="divide-y divide-borda">
+                          {melhores(p).map((o, i) => <li key={i} className="px-3 py-1.5">{linha(info, o)}</li>)}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                  {consultando.length > 0 && <div className="flex items-center gap-1 text-xs text-apagado"><Loader2 size={12} className="animate-spin" /> Ainda consultando: {consultando.map(i => `${i.banco} ${i.produto}`).join(', ')}</div>}
+                  {!aprovados.length && !consultando.length && <div className="py-6 text-center text-apagado">Nenhum banco aprovou nesta consulta.<div className="mt-1 text-xs">O motivo está na ficha do cliente.</div></div>}
+                </>
               );
-            })}
+            })()}
           </div>
         )}
       </div>
