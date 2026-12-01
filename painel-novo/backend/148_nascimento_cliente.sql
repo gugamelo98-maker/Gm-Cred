@@ -1,0 +1,5 @@
+-- 148 · Data de nascimento do cliente (vem dos bancos na consulta do Motor).
+-- credito.leads.nascimento (date). Preenchido de motor_consultas.cliente.nascimento (por CPF) e de dados_v8.nascimento.
+-- Gatilho motor_nasc em motor_consultas: toda consulta grava o nascimento no lead do mesmo CPF.
+-- credito.data_ok(text): aceita AAAA-MM-DD entre 1920 e 16 anos atrás. painel_cliente devolve 'nascimento'.
+-- Ficha do cliente mostra "Nascimento dd/mm/aaaa · N anos".

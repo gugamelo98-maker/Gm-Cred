@@ -56,6 +56,7 @@ export default function Ficha({ cliente, fechar }: { cliente: Cliente | null; fe
   const [perder, setPerder] = useState(false);
   if (!cliente) return null;
   const c = estado!.clientes.find(x => x.id === cliente.id) ?? cliente;
+  const nasc = (d: string) => { const [y, m, dd] = d.slice(0, 10).split('-').map(Number); const h = new Date(); const idade = h.getFullYear() - y - ((h.getMonth() + 1 < m || (h.getMonth() + 1 === m && h.getDate() < dd)) ? 1 : 0); return `${String(dd).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y} · ${idade} anos`; };
   const L = (r: string, v: React.ReactNode) => <div><dt className="text-xs text-apagado">{r}</dt><dd className="num text-sm">{v ?? '—'}</dd></div>;
   return (
     <Modal aberto fechar={fechar} titulo={c.nome} largura="max-w-2xl" rodape={<>
@@ -69,7 +70,7 @@ export default function Ficha({ cliente, fechar }: { cliente: Cliente | null; fe
         <span className="text-sm text-apagado">{c.situacao}</span>
       </div>
       <dl className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        {L('Telefone', fmtTel(c.telefone))}{L('CPF', c.cpf ? fmtCpf(c.cpf) : null)}{L('Responsável', c.responsavel ? nomeAtendente(c.responsavel, estado!.usuarios) : null)}{L('Atendendo agora', nomeAtendente(c.atendente, estado!.usuarios))}
+        {L('Telefone', fmtTel(c.telefone))}{L('CPF', c.cpf ? fmtCpf(c.cpf) : null)}{L('Nascimento', c.nascimento ? nasc(c.nascimento) : null)}{L('Responsável', c.responsavel ? nomeAtendente(c.responsavel, estado!.usuarios) : null)}{L('Atendendo agora', nomeAtendente(c.atendente, estado!.usuarios))}
         {L('Margem', c.margem != null ? brl(c.margem) : null)}{L('Banco', c.banco)}{L('Proposta', c.valorLiberado ? `${brl(c.valorLiberado)} · ${c.prazo}x de ${brl(c.parcela)}` : null)}
         {L('Comissão', c.comissao ? brl(c.comissao) : null)}{L('Entrou', c.entrouEm ? dataHora(c.entrouEm) : 'ainda não respondeu')}{L('Última mensagem', dataHora(c.ultimaMsgEm))}
       </dl>
