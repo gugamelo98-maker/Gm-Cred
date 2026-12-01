@@ -15,3 +15,19 @@
 -- Motivo da Unno CLT por bancarizadora: credito.motivos_unno_da_app(json da solicitação) → detalhe [{banco, situacao, motivo}]
 -- a partir de quotes[].reason (status ≠ COMPLETED/PENDING) e offers[].rejection_reason. Motor (motor.js motivosUnno) grava
 -- partes.unno_clt.detalhe quando não vem oferta. Ficha: motivo fechado em "Ver motivo da recusa" (abre ao clicar).
+
+-- ---------------------------------------------------------------------------
+-- 2026-12-01 (aplicado direto no banco):
+-- * credito.motivo_curto v2: traduz os motivos da Unno CLT por bancarizadora
+--   (authorization_unavailable -> "CPF sem autorização de consulta no Dataprev",
+--   admissão < N meses, empresa com menos de N anos, proposta em andamento,
+--   proposta ativa em outro banco, cliente/vínculo não elegível, no_offer etc.).
+-- * credito.motivo_recusa_de agrupa os bancos por motivo: "motivo (BANCO1, BANCO2) · ...".
+-- * credito.motivos_unno_da_app(jsonb): monta partes.unno_clt.detalhe a partir de
+--   GET /clt/applications/{id} (quotes[].reason + offers[].rejection_reason).
+--   Usado no reprocessamento das consultas antigas; o Motor novo grava o detalhe sozinho.
+-- * credito.painel_nova_conversa: a instância passa a ser coalesce(v_inst, número
+--   aberto do próprio usuário, número atual) — o "Nova conversa" sempre sai do
+--   número de quem chamou, mesmo se o cliente já estiver com outro atendente;
+--   o responsável da conversa não muda.
+-- ---------------------------------------------------------------------------
