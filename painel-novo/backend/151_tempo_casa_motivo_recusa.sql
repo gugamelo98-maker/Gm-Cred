@@ -33,3 +33,6 @@
 -- ---------------------------------------------------------------------------
 -- * painel_dados_api 'motor_ultima' aceita {dias} (1 a 365, padrão 1 = 24h) e devolve 'em'
 --   (data da última consulta). O painel "Simulação" da conversa usa dias=365.
+-- * motor_nasc_trg: a cada consulta do Motor grava em leads a maior margem CLT (V8/Unno/HUB)
+--   e marca dt_simulou quando há margem ou oferta (a ficha escondia a margem de lead do dia
+--   sem dt_simulou). Aplicado também nas últimas consultas de cada CPF.
