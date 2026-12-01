@@ -75,10 +75,16 @@ export default function Ficha({ cliente, fechar }: { cliente: Cliente | null; fe
         <span className="text-sm text-apagado">{c.situacao}</span>
       </div>
       <dl className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        {L('Telefone', fmtTel(c.telefone))}{L('CPF', c.cpf ? fmtCpf(c.cpf) : null)}{L('Nascimento', c.nascimento ? nasc(c.nascimento) : null)}{L('Admissão', c.admissao ? casa(c.admissao) : null)}{L('Empresa', c.empresa ? <>{c.empresa}{c.empresaInicio ? <span className="block text-xs text-apagado">aberta em {dma(c.empresaInicio)} · {tempo(c.empresaInicio)}</span> : null}</> : c.empresaInicio ? `aberta em ${dma(c.empresaInicio)} · ${tempo(c.empresaInicio)}` : null)}{L('Responsável', c.responsavel ? nomeAtendente(c.responsavel, estado!.usuarios) : null)}{L('Atendendo agora', nomeAtendente(c.atendente, estado!.usuarios))}
+        {L('Telefone', fmtTel(c.telefone))}{L('CPF', c.cpf ? fmtCpf(c.cpf) : null)}{L('Nascimento', c.nascimento ? nasc(c.nascimento) : null)}{L('Admissão', c.admissao ? casa(c.admissao) : null)}{L('Contratos ativos', c.contratosAtivos != null ? String(c.contratosAtivos) : null)}{L('Empresa', c.empresa ? <>{c.empresa}{c.empresaInicio ? <span className="block text-xs text-apagado">aberta em {dma(c.empresaInicio)} · {tempo(c.empresaInicio)}</span> : null}</> : c.empresaInicio ? `aberta em ${dma(c.empresaInicio)} · ${tempo(c.empresaInicio)}` : null)}{L('Responsável', c.responsavel ? nomeAtendente(c.responsavel, estado!.usuarios) : null)}{L('Atendendo agora', nomeAtendente(c.atendente, estado!.usuarios))}
         {L('Margem', c.margem != null ? brl(c.margem) : null)}{L('Banco', c.banco)}{L('Proposta', c.valorLiberado ? `${brl(c.valorLiberado)} · ${c.prazo}x de ${brl(c.parcela)}` : null)}
         {L('Comissão', c.comissao ? brl(c.comissao) : null)}{L('Entrou', c.entrouEm ? dataHora(c.entrouEm) : 'ainda não respondeu')}{L('Última mensagem', dataHora(c.ultimaMsgEm))}
       </dl>
+      {c.motivoRecusa && (
+        <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm dark:border-red-500/30 dark:bg-red-500/10">
+          <div className="mb-1 text-xs font-semibold text-red-700 dark:text-red-300">Motivo da recusa{c.motivoRecusaEm ? ` · consulta de ${dataHora(c.motivoRecusaEm)}` : ''}</div>
+          <p className="whitespace-pre-line text-suave">{c.motivoRecusa}</p>
+        </div>
+      )}
       <label className="rotulo" htmlFor="etapa">Mudar etapa</label>
       <select id="etapa" className="campo mb-5" value={c.etapa} onChange={e => {
         const p = e.target.value as Etapa;

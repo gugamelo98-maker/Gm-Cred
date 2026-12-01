@@ -27,6 +27,10 @@ export interface Cliente {
   admissao?: string | null;
   empresa?: string | null;
   empresaInicio?: string | null;
+  contratosAtivos?: number | null;
+  /** o que cada banco respondeu na última consulta do Motor, quando recusou */
+  motivoRecusa?: string | null;
+  motivoRecusaEm?: string | null;
   produto: Produto;
   origem: Origem;
   /** id do disparo, do indicador etc. que trouxe o cliente */

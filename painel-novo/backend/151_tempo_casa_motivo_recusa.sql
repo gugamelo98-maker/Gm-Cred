@@ -1,0 +1,8 @@
+-- 151 · Tempo de casa, contratos ativos e motivo da recusa no cadastro.
+-- credito.leads: + contratos_ativos int, motivo_recusa text, motivo_recusa_em timestamptz.
+-- credito.motivo_recusa_de(partes): texto "Banco: motivo" por linha das partes recusadas (sem margem, sem oferta, erro...).
+-- Gatilho motor_nasc: grava contratos_ativos (vínculo Unno) e motivo_recusa (última consulta) no lead do CPF.
+-- credito.vinculo_da_margem(json da margem Unno) → { vinculo_tentado, vinculo } (usado pelo fluxo temporário que releu
+--   as consultas antigas da Unno, só GET /margin, sem consulta nova).
+-- painel_cliente devolve contratosAtivos, motivoRecusa, motivoRecusaEm. Nova aba "Tempo de casa" (/tempo-de-casa):
+-- colunas <3, 3–5, 6–8 e 9+ meses de admissão. Ficha mostra contratos ativos e o quadro "Motivo da recusa".

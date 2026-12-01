@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Activity, BarChart3, Magnet, Columns3, Users, MessageCircle, Calculator, Send, Smartphone, Flame, Gift, Wallet, UserCog, LogOut, Menu, Moon, Sun, X,
+  Activity, BarChart3, Briefcase, Magnet, Columns3, Users, MessageCircle, Calculator, Send, Smartphone, Flame, Gift, Wallet, UserCog, LogOut, Menu, Moon, Sun, X,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useDados } from '@/estado/Dados';
@@ -20,6 +20,7 @@ export const MENU: { grupo: string; itens: ItemMenu[] }[] = [
   { grupo: 'Visão geral', itens: [{ para: '/bi', nome: 'BI', icone: BarChart3, papeis: GESTAO }, { para: '/ao-vivo', nome: 'Ao vivo', icone: Activity, papeis: GESTAO }] },
   { grupo: 'Vendas', itens: [
     { para: '/pipeline', nome: 'Pipeline', icone: Columns3, papeis: TODOS },
+    { para: '/tempo-de-casa', nome: 'Tempo de casa', icone: Briefcase, papeis: TODOS },
     { para: '/clientes', nome: 'Clientes', icone: Users, papeis: TODOS },
     { para: '/conversas', nome: 'Conversas', icone: MessageCircle, papeis: TODOS },
     { para: '/motor', nome: 'Motor de Crédito', icone: Calculator, papeis: TODOS },

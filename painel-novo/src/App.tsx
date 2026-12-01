@@ -18,9 +18,10 @@ import Usuarios from '@/telas/usuarios/Usuarios';
 import Comissoes from '@/telas/comissoes/Comissoes';
 import LeadsDoDia from '@/telas/leads/LeadsDoDia';
 import AoVivo from '@/telas/aovivo/AoVivo';
+import TempoCasa from '@/telas/tempocasa/TempoCasa';
 
 const TELAS: [string, () => ReactElement][] = [
-  ['/bi', () => <BI />], ['/pipeline', () => <Pipeline />], ['/clientes', () => <Clientes />], ['/conversas', () => <Conversas />],
+  ['/bi', () => <BI />], ['/pipeline', () => <Pipeline />], ['/tempo-de-casa', () => <TempoCasa />], ['/clientes', () => <Clientes />], ['/conversas', () => <Conversas />],
   ['/motor', () => <Motor />], ['/leads', () => <LeadsDoDia />], ['/disparos', () => <Disparos />], ['/numeros', () => <Numeros />], ['/maturador', () => <Maturador />],
   ['/indicacoes', () => <Indicacoes />], ['/financeiro', () => <Financeiro />], ['/usuarios', () => <Usuarios />], ['/comissoes', () => <Comissoes />], ['/ao-vivo', () => <AoVivo />],
 ];
