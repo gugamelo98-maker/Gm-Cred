@@ -1,0 +1,7 @@
+-- 150 · CPF automático no cadastro.
+-- Gatilho cpf_da_conversa (conversas, AFTER INSERT, direcao='entrada'): acha um CPF válido no texto do cliente
+--   (com ou sem pontos/traço, ignora o próprio telefone) e grava em leads.cpf_informado se estiver vazio
+--   (+ nascimento de uma consulta do Motor do mesmo CPF). Preenchidos de uma vez 16 clientes com CPF em conversas antigas.
+-- credito.motor_cliente_auto(cpf, cliente, usuario): consulta no Motor de CPF que não é cliente → põe o CPF no cliente
+--   do mesmo telefone (sem CPF) ou cria o cliente (origem 'motor', responsável = quem consultou, aguardando humano).
+--   Chamado pelo gatilho motor_nasc quando a consulta ganha o nome do cliente.
