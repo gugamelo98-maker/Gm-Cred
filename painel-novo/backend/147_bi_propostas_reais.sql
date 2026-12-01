@@ -1,0 +1,3 @@
+-- 147 · BI "Propostas no mês": só propostas digitadas com valor.
+-- credito.bi_api: digitados = count(*) filter (valor > 0 e status não é rascunho/drafting, recusa automática de risco,
+-- simulating ou awaiting_margin). Antes contava tudo que os bancos devolvem (nov/26: 1493 → 38).

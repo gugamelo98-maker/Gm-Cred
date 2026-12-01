@@ -34,7 +34,7 @@ export default function PagosBancos() {
         <Kpi rotulo="Contratos pagos" valor={num(soma(x => +x.pagos))} detalhe={`CLT ${num(soma(x => +x.pagos, 'CLT'))} · FGTS ${num(soma(x => +x.pagos, 'FGTS'))}`} destaque />
         <Kpi rotulo="Produção paga" valor={brl(soma(x => +x.producao))} detalhe={`CLT ${brl(soma(x => +x.producao, 'CLT'))} · FGTS ${brl(soma(x => +x.producao, 'FGTS'))}`} destaque />
         <Kpi rotulo="Comissão estimada" valor={brl(soma(x => +x.comissao))} detalhe="pelas tabelas de comissão" />
-        <Kpi rotulo="Propostas no mês" valor={num(soma(x => +x.digitados))} detalhe="todas as situações" />
+        <Kpi rotulo="Propostas no mês" valor={num(soma(x => +x.digitados))} detalhe="digitadas com valor (sem rascunho nem recusa automática)" />
       </div>
       <div className="overflow-x-auto">
         <table className="tabela"><thead><tr><th>Banco</th><th>Produto</th><th className="text-right">Pagos</th><th className="text-right">Produção</th><th className="text-right">Comissão</th><th className="text-right">Propostas</th></tr></thead>
