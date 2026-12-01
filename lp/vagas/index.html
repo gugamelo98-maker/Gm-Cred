@@ -53,6 +53,14 @@ input{display:block;width:100%;margin-top:6px;border:1.5px solid var(--borda);bo
 input:focus{outline:none;border-color:var(--marca);box-shadow:0 0 0 3px var(--marca-claro)}
 .err{color:#c62828;font-size:13px;font-weight:500;margin:-6px 0 12px}
 .err:empty{display:none}
+.bt:disabled{opacity:.6;cursor:wait}
+.aviso-ok{margin-top:14px;font-size:15px;font-weight:600}
+.aviso-ok a{color:var(--marca)}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:14px}
+input{display:block;width:100%;margin-top:6px;border:1.5px solid var(--borda);border-radius:12px;padding:13px 14px;font:inherit;font-size:16px;color:var(--texto);background:#fff}
+input:focus{outline:none;border-color:var(--marca);box-shadow:0 0 0 3px var(--marca-claro)}
+.err{color:#c62828;font-size:13px;font-weight:500;margin:-6px 0 12px}
+.err:empty{display:none}
 .bt-azul{background:var(--marca)}
 .bt:disabled{opacity:.6;cursor:wait}
 section.como{padding:48px 0}
@@ -89,20 +97,24 @@ fbq('track','PageView');
     </ul>
   </div>
 
-  <div class="card" id="quiz">
+  <div class="card">
     <h2>Quero participar</h2>
-    <p class="sub">Entre no grupo da vaga no WhatsApp. Lá passamos os detalhes, a comissão e os próximos passos.</p>
-    <a class="bt" id="grupo" href="https://chat.whatsapp.com/CFPLOmk9SiFLAILwlmPyOn" target="_blank" rel="noopener">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4.1-4.9-4.3-.1-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.3z"/></svg>
-        Entrar no grupo da vaga
-    </a>
+    <p class="sub">Deixe seu nome e WhatsApp e entre no grupo da vaga. Lá passamos os detalhes, a comissão e os próximos passos.</p>
+    <form id="cadastro" novalidate>
+      <label>Nome completo<input id="nome" autocomplete="name" required></label>
+      <label>WhatsApp com DDD<input id="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(48) 99999-9999" required></label>
+      <p class="err" id="erro"></p>
+      <button class="bt" type="submit" id="enviar"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4.1-4.9-4.3-.1-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.3z"/></svg>
+        Entrar no grupo da vaga</button>
+    </form>
+    <p class="aviso-ok oculto" id="ok">Pronto! Se o grupo não abriu, <a id="grupo" href="https://chat.whatsapp.com/CFPLOmk9SiFLAILwlmPyOn" target="_blank" rel="noopener">toque aqui para entrar</a>.</p>
   </div>
 </div></div>
 
 <section class="como"><div class="w">
   <h2>Como funciona</h2>
   <div class="grade">
-    <div class="item"><span class="num">1</span><b>Entre no grupo</b><p>Um toque e você já está dentro, pelo WhatsApp.</p></div>
+    <div class="item"><span class="num">1</span><b>Deixe seu contato</b><p>Nome e WhatsApp, e você entra no grupo na hora.</p></div>
     <div class="item"><span class="num">2</span><b>Veja os detalhes</b><p>No grupo passamos a vaga, a comissão e os próximos passos.</p></div>
     <div class="item"><span class="num">3</span><b>Comece a atender</b><p>Você recebe acesso ao sistema e treinamento para atender os clientes.</p></div>
   </div>
@@ -112,7 +124,37 @@ fbq('track','PageView');
 <footer><div class="w">GM Cred · <a href="/privacidade">Política de privacidade</a></div></footer>
 
 <script>
-document.getElementById('grupo').addEventListener('click', function () { try { fbq('trackCustom', 'EntrouGrupoVaga'); } catch (e) {} });
+(function () {
+  var API = 'https://rarelookingorca-n8n.cloudfy.live/webhook/lp/lead';
+  var GRUPO = 'https://chat.whatsapp.com/CFPLOmk9SiFLAILwlmPyOn';
+  var q = new URLSearchParams(location.search), origem = {};
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) { if (q.get(k)) origem[k] = q.get(k); });
+  if (document.referrer) origem.referrer = document.referrer.slice(0, 300);
+  var tel = document.getElementById('tel');
+  ['nome', 'tel'].forEach(function (id) { document.getElementById(id).addEventListener('input', function () { document.getElementById('erro').textContent = ''; }); });
+  tel.addEventListener('input', function () {
+    var d = tel.value.replace(/\D/g, '').slice(0, 11);
+    tel.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4) : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d;
+  });
+  document.getElementById('cadastro').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nome = document.getElementById('nome').value.trim(), t = tel.value.replace(/\D/g, ''), erro = document.getElementById('erro'), bt = document.getElementById('enviar');
+    erro.textContent = '';
+    if (nome.split(/\s+/).length < 2) { erro.textContent = 'Escreva nome e sobrenome.'; return; }
+    if (t.length < 10) { erro.textContent = 'Informe o WhatsApp com DDD.'; return; }
+    bt.disabled = true;
+    var vai = function () { document.getElementById('cadastro').classList.add('oculto'); document.getElementById('ok').classList.remove('oculto'); location.href = GRUPO; };
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'vaga', nome: nome, telefone: t, origem: origem }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r || !r.ok) throw new Error((r && r.erro) || 'Não deu para enviar. Tente de novo.');
+        try { fbq('trackCustom', 'CandidatoVaga'); } catch (x) {}
+        vai();
+      })
+      .catch(function (x) { erro.textContent = x.message || 'Não deu para enviar. Tente de novo.'; bt.disabled = false; });
+  });
+  document.getElementById('grupo').addEventListener('click', function () { try { fbq('trackCustom', 'EntrouGrupoVaga'); } catch (e) {} });
+})();
 </script>
 </body>
 </html>

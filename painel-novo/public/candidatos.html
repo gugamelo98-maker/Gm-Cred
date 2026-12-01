@@ -16,7 +16,7 @@ body{font-family:Inter,system-ui,sans-serif;background:var(--fundo);color:var(--
 h1{font-size:24px;font-weight:800}
 .sub{color:var(--suave);font-size:14px;margin:4px 0 18px}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
-@media(min-width:800px){.kpis{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:800px){.kpis{grid-template-columns:repeat(3,1fr)}}
 .kpi{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:14px}
 .kpi span{display:block;font-size:12px;color:var(--suave)}
 .kpi b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -26,7 +26,7 @@ input{flex:1 1 200px;min-width:0}
 button{border:1px solid var(--borda);background:var(--cartao);color:var(--texto);border-radius:10px;padding:9px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 button.pri{background:var(--marca);border-color:var(--marca);color:#fff}
 .cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
 th{text-align:left;font-size:12px;color:var(--suave);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--borda);white-space:nowrap}
 td{padding:10px 12px;border-bottom:1px solid var(--borda);vertical-align:middle}
 tr:last-child td{border-bottom:0}
@@ -73,21 +73,18 @@ tr:last-child td{border-bottom:0}
       '<div class="kpis">' +
         '<div class="kpi"><span>Total</span><b>' + dados.length + '</b></div>' +
         '<div class="kpi"><span>Hoje</span><b>' + n(function (c) { return new Date(c.criado_em).toDateString() === hoje; }) + '</b></div>' +
-        '<div class="kpi"><span>3 horas ou mais</span><b>' + n(function (c) { return c.horas === '3 horas ou mais'; }) + '</b></div>' +
-        '<div class="kpi"><span>Já vendeu</span><b>' + n(function (c) { return c.vendas === 'Sim'; }) + '</b></div>' +
-        '<div class="kpi"><span>Já trabalhou com consignado</span><b>' + n(function (c) { return c.consignado === 'Sim'; }) + '</b></div>' +
+        '<div class="kpi"><span>Últimos 7 dias</span><b>' + n(function (c) { return Date.now() - new Date(c.criado_em).getTime() < 7 * 864e5; }) + '</b></div>' +
       '</div>' +
       '<div class="filtros">' +
         '<input id="busca" placeholder="Buscar nome ou telefone" value="' + esc(f.busca) + '">' +
-        opt('horas', 'Horas', ['Até 1 hora', '2 a 3 horas', '3 horas ou mais']) + opt('vendas', 'Vendas', ['Sim', 'Não']) + opt('consignado', 'Consignado', ['Sim', 'Não']) +
         '<button id="csv">Baixar planilha (CSV)</button><button class="pri" id="atualizar">Atualizar</button>' +
       '</div>' +
       '<div class="cartao">' + (L.length ?
-        '<table><thead><tr><th>Data</th><th>Nome</th><th>WhatsApp</th><th>Horas por dia</th><th>Já vendeu</th><th>Consignado</th></tr></thead><tbody>' +
+        '<table><thead><tr><th>Data</th><th>Nome</th><th>WhatsApp</th></tr></thead><tbody>' +
         L.map(function (c) {
           return '<tr><td class="num">' + data(c.criado_em) + '</td><td><b>' + esc(c.nome) + '</b></td>' +
             '<td><a class="zap num" target="_blank" rel="noopener" href="https://wa.me/55' + esc(c.telefone) + '">' + tel(c.telefone) + '</a></td>' +
-            '<td>' + esc(c.horas || '—') + '</td><td>' + tag(c.vendas) + '</td><td>' + tag(c.consignado) + '</td></tr>';
+            '</tr>';
         }).join('') + '</tbody></table>'
         : '<div class="vazio">' + (dados.length ? 'Ninguém com esses filtros.' : 'Ainda não chegou nenhum candidato.') + '</div>') + '</div>';
     var bi = document.getElementById('busca');
@@ -95,7 +92,7 @@ tr:last-child td{border-bottom:0}
     app.querySelectorAll('select[data-f]').forEach(function (s) { s.addEventListener('change', function () { f[s.dataset.f] = s.value; desenha(); }); });
     document.getElementById('atualizar').addEventListener('click', carregar);
     document.getElementById('csv').addEventListener('click', function () {
-      var linhas = [['Data', 'Nome', 'WhatsApp', 'Horas por dia', 'Já vendeu', 'Consignado']].concat(filtrados().map(function (c) { return [data(c.criado_em), c.nome, c.telefone, c.horas, c.vendas, c.consignado]; }));
+      var linhas = [['Data', 'Nome', 'WhatsApp']].concat(filtrados().map(function (c) { return [data(c.criado_em), c.nome, c.telefone]; }));
       var csv = '﻿' + linhas.map(function (l) { return l.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'candidatos-vaga.csv'; a.click();
     });
