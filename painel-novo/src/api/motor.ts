@@ -73,6 +73,8 @@ export const motor = {
   },
   consultar: (cpf: string) => post<ConsultaMotor>('/motor/credito', { k: sessao.ler(), acao: 'consultar', cpf }),
   atualizar: (id: number) => post<ConsultaMotor>('/motor/credito', { k: sessao.ler(), acao: 'atualizar', id }),
+  /** refaz só um banco (os outros ficam como estão) */
+  reconsultar: (id: number, parte: ParteId) => post<ConsultaMotor>('/motor/credito', { k: sessao.ler(), acao: 'reconsultar', cpf: parte, id }),
   digitar: (id: number, parte: ParteId, oferta: OfertaMotor, dados: DadosDigitacao, enviar: boolean) =>
     post<ResultadoDigitacao>('/motor/digitar', { k: sessao.ler(), id, parte, oferta, dados, enviar }),
   /** Unno: busca o link de assinatura da proposta (o banco demora a emitir o contrato) */

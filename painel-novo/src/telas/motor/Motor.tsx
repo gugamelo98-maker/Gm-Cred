@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { dadosPost } from '@/api/aoVivo';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Copy, ExternalLink, Loader2, Send, Trophy, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Copy, ExternalLink, Loader2, RotateCcw, Send, Trophy, XCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { BANCOS, nomeBanco, rotuloBanco } from '@/util/bancos';
 import { Etiqueta, Modal, Titulo, Vazio, type Cor } from '@/componentes/ui';
@@ -54,7 +54,7 @@ function agrupar(p: Parte | undefined): Grupo[] {
   return lista.sort((a, b) => b.maxComissao - a.maxComissao || b.maxValor - a.maxValor);
 }
 
-function CartaoBanco({ id, parte, digitar, ocupado }: { id: ParteId; parte: Parte | undefined; digitar: (p: ParteId, o: OfertaMotor) => void; ocupado?: boolean }) {
+function CartaoBanco({ id, parte, digitar, ocupado, reconsultar }: { id: ParteId; parte: Parte | undefined; digitar: (p: ParteId, o: OfertaMotor) => void; ocupado?: boolean; reconsultar?: () => void }) {
   const info = PARTES.find(x => x.id === id)!;
   const [aberto, setAberto] = useState<string | null>(null);
   const grupos = useMemo(() => agrupar(parte), [parte]);
@@ -69,6 +69,9 @@ function CartaoBanco({ id, parte, digitar, ocupado }: { id: ParteId; parte: Part
         <span className="inline-flex items-center gap-1.5">
           {pendente ? <Loader2 size={14} className="animate-spin text-apagado" /> : sit === 'ofertas' ? <CheckCircle2 size={14} className="text-green-600" /> : sit === 'erro' ? <AlertTriangle size={14} className="text-red-600" /> : <XCircle size={14} className="text-apagado" />}
           <Etiqueta cor={corOk(cor)}>{nome}</Etiqueta>
+          {reconsultar && !pendente && !ocupado && (
+            <button className="ml-1 rounded-md p-1 text-apagado hover:bg-fundo hover:text-marca" onClick={() => { if (confirm(`Consultar de novo só na ${info.banco} ${info.produto}?`)) reconsultar(); }} title={`Consultar de novo na ${info.banco}`} aria-label={`Consultar de novo na ${info.banco}`}><RotateCcw size={15} /></button>
+          )}
         </span>
       </div>
       {parte?.mensagem && !semMargem && !ocupado && <p className="px-4 pt-3 text-sm text-suave">{parte.mensagem}</p>}
@@ -300,6 +303,11 @@ export default function Motor() {
     if (minha === rodada.current) setConsultando(false);
   }
   function consultar(e?: FormEvent) { e?.preventDefault(); if (cpfOk) acompanhar(null, soDigitos(cpf)); }
+  async function refazer(parte: ParteId) {
+    if (!consulta) return;
+    try { acompanhar(await motor.reconsultar(consulta.id, parte), null); }
+    catch (x) { if (x instanceof SemAcesso) setLogado(false); setErro((x as Error).message); }
+  }
   // margem só conta se o banco não recusou o CPF (V8 devolve margem mesmo quando recusa, ex.: empresa inadimplente)
   const margemValida = (p?: Parte) => (p && !['sem_margem', 'sem_ofertas', 'erro'].includes(p.situacao) ? Number(p.margem) || 0 : 0);
   const margemV8 = margemValida(consulta?.partes.v8_clt), margemUnno = margemValida(consulta?.partes.unno_clt);
@@ -416,7 +424,7 @@ export default function Motor() {
                 );
               })()}
               <div className="flex flex-col gap-4">
-                {(prod === 'FGTS' ? ['hub_fgts', 'v8_fgts', 'unno_fgts'] as ParteId[] : ['v8_clt', 'unno_clt', 'hub_clt'] as ParteId[]).map(id => <CartaoBanco key={id} id={id} parte={vista!.partes[id]} ocupado={simulando.includes(id)} digitar={(parte, oferta) => setAlvo({ parte, oferta })} />)}
+                {(prod === 'FGTS' ? ['hub_fgts', 'v8_fgts', 'unno_fgts'] as ParteId[] : ['v8_clt', 'unno_clt', 'hub_clt'] as ParteId[]).map(id => <CartaoBanco key={id} id={id} parte={vista!.partes[id]} ocupado={simulando.includes(id)} digitar={(parte, oferta) => setAlvo({ parte, oferta })} reconsultar={consultando ? undefined : () => refazer(id)} />)}
               </div>
             </div>
           ))}

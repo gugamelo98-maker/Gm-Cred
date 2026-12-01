@@ -1,0 +1,4 @@
+-- 146 · Motor: reconsultar um banco só.
+-- credito.motor_api ação 'reconsultar' (webhook motor/credito; o campo cpf leva o nome da parte: v8_clt, unno_clt,
+-- hub_clt, v8_fgts, unno_fgts, hub_fgts): tira essa parte de motor_consultas.partes e o motor recomeça só ela.
+-- Painel: botão ↻ em cada cartão de banco (aparece quando o banco terminou: erro, sem oferta, sem margem, ofertas).
