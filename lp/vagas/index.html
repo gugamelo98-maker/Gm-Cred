@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trabalhe na GM Cred · Vagas</title>
-<meta name="description" content="Vaga para vender crédito consignado com a GM Cred, trabalhando de onde estiver. Responda 3 perguntas e entre no grupo.">
+<meta name="description" content="Vaga para vender crédito consignado com a GM Cred, trabalhando de onde estiver. Entre no grupo da vaga.">
 <link rel="icon" href="/icone-gm-v3.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:title" content="Trabalhe na GM Cred">
-<meta property="og:description" content="Vaga para vender crédito consignado. Responda 3 perguntas e entre no grupo.">
+<meta property="og:description" content="Vaga para vender crédito consignado. Entre no grupo da vaga.">
 <meta property="og:image" content="/simbolo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@ input:focus{outline:none;border-color:var(--marca);box-shadow:0 0 0 3px var(--ma
 section.como{padding:48px 0}
 .como h2{font-size:26px;font-weight:800;margin-bottom:20px;text-align:center}
 .grade{display:grid;gap:14px}
-@media(min-width:760px){.grade{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:760px){.grade{grid-template-columns:repeat(2,1fr)}}
 .item{border:1px solid var(--borda);border-radius:16px;padding:20px}
 .item b{display:block;font-size:17px;margin-bottom:6px}
 .item p{color:var(--suave);font-size:15px}
@@ -89,65 +89,21 @@ fbq('track','PageView');
     </ul>
   </div>
 
-  <div class="card" id="quiz">
+  <div class="card">
     <h2>Quero participar</h2>
-    <p class="sub">Responda 3 perguntas rápidas, deixe seu contato e entre no grupo da vaga.</p>
-    <div class="passos"><i class="on"></i><i></i><i></i><i></i></div>
-
-    <div data-passo="1">
-      <p class="pergunta">Quantas horas por dia você consegue trabalhar?</p>
-      <div class="opcoes">
-        <button class="op" data-v="Até 1 hora">Até 1 hora</button>
-        <button class="op" data-v="2 a 3 horas">2 a 3 horas</button>
-        <button class="op" data-v="3 horas ou mais">3 horas ou mais</button>
-      </div>
-    </div>
-
-    <div data-passo="2" class="oculto">
-      <p class="pergunta">Você já trabalhou com vendas antes?</p>
-      <div class="opcoes">
-        <button class="op" data-v="Sim">Sim</button>
-        <button class="op" data-v="Não">Não</button>
-      </div>
-      <button class="voltar" type="button">Voltar</button>
-    </div>
-
-    <div data-passo="3" class="oculto">
-      <p class="pergunta">Você já trabalhou com crédito consignado?</p>
-      <div class="opcoes">
-        <button class="op" data-v="Sim">Sim</button>
-        <button class="op" data-v="Não">Não</button>
-      </div>
-      <button class="voltar" type="button">Voltar</button>
-    </div>
-
-    <form data-passo="4" class="oculto" id="cadastro" novalidate>
-      <p class="pergunta">Agora seus dados para contato</p>
-      <label>Nome completo<input id="nome" autocomplete="name" required></label>
-      <label>WhatsApp com DDD<input id="tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(48) 99999-9999" required></label>
-      <p class="err" id="erro"></p>
-      <button class="bt bt-azul" type="submit" id="enviar">Continuar</button>
-      <button class="voltar" type="button">Voltar</button>
-    </form>
-
-    <div data-passo="5" class="oculto">
-      <p class="pergunta">Tudo certo! Agora entre no grupo da vaga 👇</p>
-      <div class="resumo" id="resumo"></div>
-      <a class="bt" id="grupo" href="https://chat.whatsapp.com/CFPLOmk9SiFLAILwlmPyOn" target="_blank" rel="noopener">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4.1-4.9-4.3-.1-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.3z"/></svg>
-        Entrar no grupo da vaga
-      </a>
-      <button class="voltar" type="button" id="refazer">Refazer respostas</button>
-    </div>
+    <p class="sub">Entre no grupo da vaga. Lá passamos todos os detalhes e os próximos passos.</p>
+    <a class="bt" id="grupo" href="https://chat.whatsapp.com/CFPLOmk9SiFLAILwlmPyOn" target="_blank" rel="noopener">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4.1-4.9-4.3-.1-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.3z"/></svg>
+      Entrar no grupo da vaga
+    </a>
   </div>
 </div></div>
 
 <section class="como"><div class="w">
   <h2>Como funciona</h2>
   <div class="grade">
-    <div class="item"><span class="num">1</span><b>Responda e deixe seu contato</b><p>Leva menos de 1 minuto.</p></div>
-    <div class="item"><span class="num">2</span><b>Entre no grupo</b><p>Lá passamos os detalhes da vaga, a comissão e os próximos passos.</p></div>
-    <div class="item"><span class="num">3</span><b>Comece a atender</b><p>Você recebe acesso ao sistema e treinamento para atender os clientes.</p></div>
+    <div class="item"><span class="num">1</span><b>Entre no grupo</b><p>Lá passamos os detalhes da vaga, a comissão e os próximos passos.</p></div>
+    <div class="item"><span class="num">2</span><b>Comece a atender</b><p>Você recebe acesso ao sistema e treinamento para atender os clientes.</p></div>
   </div>
 </div></section>
 </main>
@@ -155,52 +111,7 @@ fbq('track','PageView');
 <footer><div class="w">GM Cred · <a href="/privacidade">Política de privacidade</a></div></footer>
 
 <script>
-(function () {
-  var API = 'https://rarelookingorca-n8n.cloudfy.live/webhook/lp/lead';
-  var resp = [], passo = 1;
-  var rotulos = ['Horas por dia', 'Já trabalhou com vendas', 'Já trabalhou com consignado'];
-  var card = document.getElementById('quiz');
-  var q = new URLSearchParams(location.search), origem = {};
-  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) { if (q.get(k)) origem[k] = q.get(k); });
-  if (document.referrer) origem.referrer = document.referrer.slice(0, 300);
-  function mostra(n) {
-    passo = n;
-    card.querySelectorAll('[data-passo]').forEach(function (el) { el.classList.toggle('oculto', Number(el.dataset.passo) !== n); });
-    card.querySelectorAll('.passos i').forEach(function (b, i) { b.classList.toggle('on', i < Math.min(n, 4)); });
-    if (n === 4) setTimeout(function () { document.getElementById('nome').focus(); }, 50);
-    if (n === 5) document.getElementById('resumo').innerHTML = resp.map(function (v, i) { return '<div>' + rotulos[i] + ': <b>' + v + '</b></div>'; }).join('');
-  }
-  card.querySelectorAll('.op').forEach(function (b) {
-    b.addEventListener('click', function () { resp[passo - 1] = b.dataset.v; mostra(passo + 1); });
-  });
-  card.querySelectorAll('.voltar').forEach(function (b) {
-    b.addEventListener('click', function () { if (b.id === 'refazer') { resp = []; mostra(1); } else mostra(passo - 1); });
-  });
-  var tel = document.getElementById('tel');
-  tel.addEventListener('input', function () {
-    var d = tel.value.replace(/\D/g, '').slice(0, 11);
-    tel.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4) : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d;
-  });
-  document.getElementById('cadastro').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var nome = document.getElementById('nome').value.trim(), t = tel.value.replace(/\D/g, ''), erro = document.getElementById('erro'), bt = document.getElementById('enviar');
-    erro.textContent = '';
-    if (nome.split(/\s+/).length < 2) { erro.textContent = 'Escreva nome e sobrenome.'; return; }
-    if (t.length < 10) { erro.textContent = 'Informe o WhatsApp com DDD.'; return; }
-    bt.disabled = true; bt.textContent = 'Enviando…';
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipo: 'vaga', nome: nome, telefone: t, horas: resp[0], vendas: resp[1], consignado: resp[2], origem: origem }) })
-      .then(function (r) { return r.json(); })
-      .then(function (r) {
-        if (!r || !r.ok) throw new Error((r && r.erro) || 'Não deu para enviar. Tente de novo.');
-        try { fbq('trackCustom', 'CandidatoVaga', { horas: resp[0], vendas: resp[1], consignado: resp[2] }); } catch (x) {}
-        mostra(5);
-      })
-      .catch(function (x) { erro.textContent = x.message || 'Não deu para enviar. Tente de novo.'; })
-      .then(function () { bt.disabled = false; bt.textContent = 'Continuar'; });
-  });
-  document.getElementById('grupo').addEventListener('click', function () { try { fbq('trackCustom', 'EntrouGrupoVaga'); } catch (e) {} });
-})();
+document.getElementById('grupo').addEventListener('click', function () { try { fbq('trackCustom', 'EntrouGrupoVaga'); } catch (e) {} });
 </script>
 </body>
 </html>
