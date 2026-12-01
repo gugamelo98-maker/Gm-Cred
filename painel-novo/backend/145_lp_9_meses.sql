@@ -1,0 +1,3 @@
+-- 145 · LP CLT: pergunta passou de 3 para 9 meses de carteira assinada (qualificar os leads).
+-- A LP manda carteira_9_meses; credito.lp_lead grava em lp_origens.respostas como carteira_9_meses
+-- (envios antigos com carteira_3_meses continuam aceitos).

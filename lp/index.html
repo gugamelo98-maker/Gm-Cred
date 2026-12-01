@@ -113,7 +113,7 @@ fbq('init','1332795695611880');fbq('track','PageView');
     <div class="passos"><i class="on"></i><i id="p2"></i><i id="p3"></i></div>
 
     <div id="etapa1">
-      <p class="pergunta">Você tem mais de 3 meses de carteira assinada no emprego atual?</p>
+      <p class="pergunta">Você tem mais de 9 meses de carteira assinada no emprego atual?</p>
       <div class="opcoes">
         <button class="bt op" type="button" data-resp="sim">Sim</button>
         <button class="bt op" type="button" data-resp="nao">Não</button>
@@ -121,12 +121,12 @@ fbq('init','1332795695611880');fbq('track','PageView');
     </div>
 
     <div id="naoApto" hidden>
-      <div class="aviso">O crédito consignado CLT exige pelo menos <b>3 meses</b> de carteira assinada no emprego atual. Assim que completar, volte aqui que a gente simula para você.</div>
+      <div class="aviso">Para o crédito consignado CLT é preciso ter pelo menos <b>9 meses</b> de carteira assinada no emprego atual. Assim que completar, volte aqui que a gente simula para você.</div>
       <button class="voltar" type="button" data-voltar>Voltar</button>
     </div>
 
     <form id="etapa2" hidden novalidate>
-      <div class="aviso" id="avisoFgts" hidden>O crédito CLT exige pelo menos <b>3 meses</b> de carteira assinada, mas você pode <b>antecipar o seu FGTS</b>. Preencha abaixo para simular.</div>
+      <div class="aviso" id="avisoFgts" hidden>Para o crédito CLT é preciso ter pelo menos <b>9 meses</b> de carteira assinada, mas você pode <b>antecipar o seu FGTS</b>. Preencha abaixo para simular.</div>
       <label>Nome completo<input id="nome" autocomplete="name" placeholder="Como está no documento" required></label>
       <div class="err" id="eNome" hidden></div>
       <label>Celular com DDD (WhatsApp)<input id="tel" inputmode="tel" autocomplete="tel" placeholder="(48) 99999-9999" required></label>
@@ -162,7 +162,7 @@ fbq('init','1332795695611880');fbq('track','PageView');
   <h2 class="t2">Perguntas frequentes</h2>
   <p class="t2s">Tire suas dúvidas antes de simular.</p>
   <div class="faq">
-    <details><summary>Quem pode contratar o consignado CLT?</summary><p>Trabalhadores com carteira assinada há pelo menos 3 meses no emprego atual, em empresas do setor privado.</p></details>
+    <details><summary>Quem pode contratar o consignado CLT?</summary><p>Trabalhadores com carteira assinada há pelo menos 9 meses no emprego atual, em empresas do setor privado.</p></details>
     <details><summary>A simulação tem custo?</summary><p>Não. A simulação é gratuita e não obriga você a contratar.</p></details>
     <details><summary>Como as parcelas são pagas?</summary><p>Elas são descontadas direto do seu salário, na folha de pagamento. Você não precisa se preocupar com boleto.</p></details>
     <details><summary>Preciso ir a algum lugar?</summary><p>Não. Todo o atendimento é pelo WhatsApp e a assinatura do contrato é digital.</p></details>
@@ -252,7 +252,7 @@ fbq('init','1332795695611880');fbq('track','PageView');
     erro('eGeral', '');
     if (!ok) return;
     var bt = $('enviar'); bt.disabled = true; bt.textContent = 'Enviando…';
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: nome, telefone: tel, cpf: cpf, produto: produto, carteira_3_meses: produto === 'clt', origem: origem() }) })
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: nome, telefone: tel, cpf: cpf, produto: produto, carteira_9_meses: produto === 'clt', origem: origem() }) })
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (!r.ok) throw new Error(r.erro || 'Não foi possível enviar.');
