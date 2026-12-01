@@ -71,7 +71,7 @@ export default function TempoCasa() {
   const { estado, usuario } = useDados();
   const [busca, setBusca] = useState('');
   const [aberto, setAberto] = useState<Cliente | null>(null);
-  const [origem, setOrigem] = useState<'todas' | 'trafego' | 'disparo'>('todas');
+  const [origem, setOrigem] = useState<'todas' | 'trafego' | 'disparo'>('trafego');
   const { cols, sem } = useMemo(() => {
     const q = busca.trim().toLowerCase(), qd = q.replace(/\D/g, '');
     // só quem respondeu ou nos chamou (entrouEm) e não deu negativa (finalizado sem venda)
@@ -98,7 +98,7 @@ export default function TempoCasa() {
           <input className="campo w-64 pl-9" placeholder="Nome, empresa, telefone ou CPF" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Buscar cliente" />
         </div>
         <div className="flex overflow-hidden rounded-lg border border-borda text-sm" role="group" aria-label="Origem">
-          {([['todas', 'Todos'], ['trafego', 'Tráfego'], ['disparo', 'Disparo']] as const).map(([id, nome]) => (
+          {([['trafego', 'Tráfego'], ['disparo', 'Disparo'], ['todas', 'Todos']] as const).map(([id, nome]) => (
             <button key={id} className={'px-3 py-1.5 ' + (origem === id ? 'bg-marca text-white' : 'bg-cartao text-suave hover:bg-fundo')} onClick={() => setOrigem(id)}>{nome}</button>
           ))}
         </div>
