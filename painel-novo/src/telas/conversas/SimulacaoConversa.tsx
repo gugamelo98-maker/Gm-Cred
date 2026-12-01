@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Copy, ExternalLink, Loader2, RotateCcw, X } from 'lucide-react';
+import { CheckCircle2, Copy, ExternalLink, Loader2, RotateCcw, Send, X } from 'lucide-react';
 import { dadosPost } from '@/api/aoVivo';
-import { motor, PARTES, PENDENTE, type ConsultaMotor, type OfertaMotor, type Parte } from '@/api/motor';
+import { motor, PARTES, PENDENTE, type ConsultaMotor, type OfertaMotor, type Parte, type ParteId } from '@/api/motor';
+import { Digitacao } from '@/telas/motor/Motor';
 import { brl, dataHora } from '@/util/formato';
 
 const ROTULO: Record<string, string> = {
@@ -39,6 +40,7 @@ export default function SimulacaoConversa({ cpf, clienteId, admin, fechar }: { c
   const [estado, setEstado] = useState<'carregando' | 'nada' | 'ok' | 'erro'>('carregando');
   const [erro, setErro] = useState('');
   const [rodando, setRodando] = useState(false);
+  const [alvo, setAlvo] = useState<{ parte: ParteId; oferta: OfertaMotor } | null>(null);
   const rodada = useRef(0);
 
   async function acompanhar(primeira: Promise<ConsultaMotor>) {
@@ -122,6 +124,7 @@ export default function SimulacaoConversa({ cpf, clienteId, admin, fechar }: { c
                             <div className="truncate text-xs text-apagado">{o.tabela}{o.banco && o.banco.toUpperCase() !== info.banco.toUpperCase() ? ` · ${o.banco}` : ''}{admin && o.comissao ? ` · comissão ${brl(o.comissao)}` : ''}</div>
                           </div>
                           <Copiar t={texto(info.produto, o)} />
+                          <button className="bt bt-sm" onClick={() => setAlvo({ parte: info.id, oferta: o })} disabled={pend} title="Digitar a proposta com essa oferta"><Send size={12} /> Digitar</button>
                         </li>
                       ))}
                     </ul>
@@ -135,8 +138,9 @@ export default function SimulacaoConversa({ cpf, clienteId, admin, fechar }: { c
       </div>
 
       <footer className="border-t border-borda p-3">
-        <Link className="bt w-full justify-center" to={`/motor?cpf=${cpf}&c=${clienteId}`}><ExternalLink size={14} /> Abrir no Motor para digitar</Link>
+        <Link className="bt w-full justify-center" to={`/motor?cpf=${cpf}&c=${clienteId}`}><ExternalLink size={14} /> Abrir no Motor (mudar parcela ou prazo)</Link>
       </footer>
+      {c && alvo && <Digitacao consulta={c} alvo={alvo} fechar={() => setAlvo(null)} />}
     </aside>
   );
 }

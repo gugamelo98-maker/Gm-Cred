@@ -124,7 +124,7 @@ function CartaoBanco({ id, parte, digitar, ocupado, reconsultar }: { id: ParteId
   );
 }
 
-function Digitacao({ consulta, alvo, fechar }: { consulta: ConsultaMotor; alvo: { parte: ParteId; oferta: OfertaMotor }; fechar: () => void }) {
+export function Digitacao({ consulta, alvo, fechar }: { consulta: ConsultaMotor; alvo: { parte: ParteId; oferta: OfertaMotor }; fechar: () => void }) {
   const info = PARTES.find(x => x.id === alvo.parte)!;
   const [d, setD] = useState<DadosDigitacao>({ mae: '', pix_tipo: 'cpf', pix_chave: consulta.cpf, email: consulta.cliente.email ?? '', pagamento: alvo.parte === 'hub_fgts' || alvo.parte === 'unno_fgts' ? 'conta' : 'pix' });
   const [indo, setIndo] = useState<'previa' | 'envio' | null>(null);
