@@ -6,3 +6,8 @@
 --   as consultas antigas da Unno, só GET /margin, sem consulta nova).
 -- painel_cliente devolve contratosAtivos, motivoRecusa, motivoRecusaEm. Nova aba "Tempo de casa" (/tempo-de-casa):
 -- colunas <3, 3–5, 6–8 e 9+ meses de admissão. Ficha mostra contratos ativos e o quadro "Motivo da recusa".
+
+-- Motivo da recusa resumido: credito.motivo_curto(texto) → "sem autorização", "sem margem" (inclui custos > valor, sem saldo,
+-- termo da HUB), "menos de 3 meses de carteira", "limite de contratos ativos atingido", "empresa fora da política do banco",
+-- "sem adesão ao saque-aniversário", "sem vínculo CLT elegível", "sem oferta", "erro na consulta (consultar de novo)".
+-- FGTS: um motivo por bancarizadora; se todas iguais, uma frase só ("V8 FGTS: sem autorização").
