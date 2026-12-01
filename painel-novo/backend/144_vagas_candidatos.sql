@@ -1,0 +1,5 @@
+-- 144 · LP de vagas (gmcredconsignado.com.br/vagas) + página de respostas (crm.gmcredconsignado.com.br/candidatos.html)
+-- Tabela credito.vagas_candidatos (nome, telefone, horas, vendas, consignado, origem, criado_em).
+-- credito.vaga_cadastrar(p): valida nome/telefone; mesmo telefone em 1 dia atualiza em vez de duplicar.
+-- credito.lp_lead(p): se p.tipo = 'vaga' grava o candidato e sai (não vira lead de crédito). Webhook: lp/lead (o mesmo da LP).
+-- credito.comissoes_api ação 'vagas' (admin/gestor): lista os candidatos. Webhook: painel/comissoes.

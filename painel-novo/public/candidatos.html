@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candidatos da vaga</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icone-gm-v3.ico">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--marca:#1f5fd6;--marca-claro:#e8f0fd;--texto:#0f1b2d;--suave:#4a5872;--borda:#dfe5ef;--fundo:#f5f7fb;--cartao:#fff;--verde:#1a9e5c;--verde-claro:#e6f6ee;--cinza-claro:#eef1f6}
+@media (prefers-color-scheme: dark){:root{--marca:#6d9cf5;--marca-claro:#1b2a45;--texto:#e7ecf4;--suave:#a3aec2;--borda:#2a3346;--fundo:#0f1420;--cartao:#161d2c;--verde:#4cc488;--verde-claro:#163126;--cinza-claro:#222b3c}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.45;-webkit-font-smoothing:antialiased}
+.w{max-width:1200px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;font-weight:800}
+.sub{color:var(--suave);font-size:14px;margin:4px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+@media(min-width:800px){.kpis{grid-template-columns:repeat(5,1fr)}}
+.kpi{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:14px}
+.kpi span{display:block;font-size:12px;color:var(--suave)}
+.kpi b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+input,select{border:1px solid var(--borda);background:var(--cartao);color:var(--texto);border-radius:10px;padding:9px 11px;font:inherit;font-size:14px}
+input{flex:1 1 200px;min-width:0}
+button{border:1px solid var(--borda);background:var(--cartao);color:var(--texto);border-radius:10px;padding:9px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+button.pri{background:var(--marca);border-color:var(--marca);color:#fff}
+.cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+th{text-align:left;font-size:12px;color:var(--suave);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--borda);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--borda);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--cinza-claro)}
+.tag.sim{background:var(--verde-claro);color:var(--verde)}
+.zap{color:var(--verde);font-weight:700;text-decoration:none;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.vazio{padding:40px;text-align:center;color:var(--suave)}
+.aviso{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:24px;text-align:center}
+.aviso a{color:var(--marca);font-weight:700}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Candidatos da vaga</h1>
+  <p class="sub">Quem respondeu a página <b>gmcredconsignado.com.br/vagas</b>. Atualiza sozinho a cada minuto.</p>
+  <div id="app"><div class="vazio">Carregando…</div></div>
+</div>
+<script>
+(function () {
+  var API = 'https://rarelookingorca-n8n.cloudfy.live/webhook/painel/comissoes';
+  var k = ''; try { k = localStorage.getItem('gm_painel_token') || ''; } catch (e) {}
+  var app = document.getElementById('app');
+  var dados = [], f = { busca: '', horas: '', vendas: '', consignado: '' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function tel(t) { t = String(t || ''); return t.length === 11 ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 7) + '-' + t.slice(7) : t.length === 10 ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 6) + '-' + t.slice(6) : t; }
+  function data(d) { var x = new Date(d); return x.toLocaleDateString('pt-BR') + ' ' + x.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+  function tag(v) { return '<span class="tag' + (v === 'Sim' ? ' sim' : '') + '">' + esc(v || '—') + '</span>'; }
+  function filtrados() {
+    var b = f.busca.toLowerCase().replace(/\D/g, '') || null, t = f.busca.toLowerCase();
+    return dados.filter(function (c) {
+      if (f.horas && c.horas !== f.horas) return false;
+      if (f.vendas && c.vendas !== f.vendas) return false;
+      if (f.consignado && c.consignado !== f.consignado) return false;
+      if (t && !(String(c.nome).toLowerCase().indexOf(t) >= 0 || (b && String(c.telefone).indexOf(b) >= 0))) return false;
+      return true;
+    });
+  }
+  function desenha() {
+    var L = filtrados(), hoje = new Date().toDateString();
+    var n = function (fn) { return dados.filter(fn).length; };
+    var opt = function (id, rot, vals) { return '<select data-f="' + id + '"><option value="">' + rot + ': todos</option>' + vals.map(function (v) { return '<option' + (f[id] === v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select>'; };
+    app.innerHTML =
+      '<div class="kpis">' +
+        '<div class="kpi"><span>Total</span><b>' + dados.length + '</b></div>' +
+        '<div class="kpi"><span>Hoje</span><b>' + n(function (c) { return new Date(c.criado_em).toDateString() === hoje; }) + '</b></div>' +
+        '<div class="kpi"><span>3 horas ou mais</span><b>' + n(function (c) { return c.horas === '3 horas ou mais'; }) + '</b></div>' +
+        '<div class="kpi"><span>Já vendeu</span><b>' + n(function (c) { return c.vendas === 'Sim'; }) + '</b></div>' +
+        '<div class="kpi"><span>Já trabalhou com consignado</span><b>' + n(function (c) { return c.consignado === 'Sim'; }) + '</b></div>' +
+      '</div>' +
+      '<div class="filtros">' +
+        '<input id="busca" placeholder="Buscar nome ou telefone" value="' + esc(f.busca) + '">' +
+        opt('horas', 'Horas', ['Até 1 hora', '2 a 3 horas', '3 horas ou mais']) + opt('vendas', 'Vendas', ['Sim', 'Não']) + opt('consignado', 'Consignado', ['Sim', 'Não']) +
+        '<button id="csv">Baixar planilha (CSV)</button><button class="pri" id="atualizar">Atualizar</button>' +
+      '</div>' +
+      '<div class="cartao">' + (L.length ?
+        '<table><thead><tr><th>Data</th><th>Nome</th><th>WhatsApp</th><th>Horas por dia</th><th>Já vendeu</th><th>Consignado</th></tr></thead><tbody>' +
+        L.map(function (c) {
+          return '<tr><td class="num">' + data(c.criado_em) + '</td><td><b>' + esc(c.nome) + '</b></td>' +
+            '<td><a class="zap num" target="_blank" rel="noopener" href="https://wa.me/55' + esc(c.telefone) + '">' + tel(c.telefone) + '</a></td>' +
+            '<td>' + esc(c.horas || '—') + '</td><td>' + tag(c.vendas) + '</td><td>' + tag(c.consignado) + '</td></tr>';
+        }).join('') + '</tbody></table>'
+        : '<div class="vazio">' + (dados.length ? 'Ninguém com esses filtros.' : 'Ainda não chegou nenhum candidato.') + '</div>') + '</div>';
+    var bi = document.getElementById('busca');
+    bi.addEventListener('input', function () { f.busca = bi.value; var p = bi.selectionStart; desenha(); var nb = document.getElementById('busca'); nb.focus(); nb.setSelectionRange(p, p); });
+    app.querySelectorAll('select[data-f]').forEach(function (s) { s.addEventListener('change', function () { f[s.dataset.f] = s.value; desenha(); }); });
+    document.getElementById('atualizar').addEventListener('click', carregar);
+    document.getElementById('csv').addEventListener('click', function () {
+      var linhas = [['Data', 'Nome', 'WhatsApp', 'Horas por dia', 'Já vendeu', 'Consignado']].concat(filtrados().map(function (c) { return [data(c.criado_em), c.nome, c.telefone, c.horas, c.vendas, c.consignado]; }));
+      var csv = '﻿' + linhas.map(function (l) { return l.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'candidatos-vaga.csv'; a.click();
+    });
+  }
+  function carregar() {
+    if (!k) { app.innerHTML = '<div class="aviso">Entre no painel primeiro com seu login de administrador e depois abra esta página de novo.<br><br><a href="/">Ir para o painel</a></div>'; return; }
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'vagas', k: k, dados: {} }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r || !r.ok) { app.innerHTML = '<div class="aviso">' + esc((r && r.erro) || 'Sem acesso.') + '<br><br><a href="/">Entrar no painel</a></div>'; return; }
+        dados = r.candidatos || []; desenha();
+      })
+      .catch(function () { app.innerHTML = '<div class="aviso">Não consegui carregar agora. Tente de novo em instantes.</div>'; });
+  }
+  carregar();
+  setInterval(function () { if (!document.hidden && document.activeElement && document.activeElement.id !== 'busca') carregar(); }, 60000);
+})();
+</script>
+</body>
+</html>
