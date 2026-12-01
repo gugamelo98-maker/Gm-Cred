@@ -40,7 +40,7 @@ function Cartao({ c, meses, abrir }: { c: Cliente; meses: number; abrir: () => v
         {c.contratosAtivos != null && <span>{c.contratosAtivos} {c.contratosAtivos === 1 ? 'contrato ativo' : 'contratos ativos'}</span>}
         {c.responsavel && <span>👤 {nomeAtendente(c.responsavel, estado!.usuarios).split(' ')[0]}</span>}
       </div>
-      {c.motivoRecusa && <div className="mt-1 line-clamp-2 text-xs text-red-700 dark:text-red-400" title={c.motivoRecusa}>{c.motivoRecusa.split('\n')[0]}</div>}
+      {c.motivoRecusa && <div className="mt-1 text-xs text-red-700 dark:text-red-400" title={c.motivoRecusa}>recusado · abra para ver o motivo</div>}
       {etapa && <div className="mt-1 text-xs text-apagado">{etapa}</div>}
     </button>
   );

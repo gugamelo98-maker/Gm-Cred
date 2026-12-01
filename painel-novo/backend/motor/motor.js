@@ -156,6 +156,13 @@ const guardaVinculo = (p, m) => {
     empresa_inicio: vb.employer_activity_start_date || null, margem: num(vb.available_margin), salario: num(vb.gross_earnings) || null, ocupacao: vb.occupation || null,
     emprestimos_ativos: vb.active_loans_count != null ? num(vb.active_loans_count) : null };
 };
+// motivo por bancarizadora quando a Unno não libera oferta (quotes[].reason e offers[].rejection_reason)
+const motivosUnno = (a) => {
+  const det = [];
+  ((a && a.quotes) || []).forEach(q => { if (q && q.status && q.status !== 'COMPLETED' && q.status !== 'PENDING') det.push({ banco: String(q.source || 'Unno').toUpperCase(), situacao: 'sem_ofertas', motivo: String(q.reason || q.status).slice(0, 200) }); });
+  ((a && a.offers) || []).forEach(o => { const rr = o && o.rejection_reason; if (rr && (rr.message || rr.code)) det.push({ banco: String(o.source || 'Unno').toUpperCase(), situacao: 'sem_ofertas', motivo: String(rr.message || rr.code).slice(0, 200) }); });
+  return det;
+};
 const consentDe = (b) => (b && ((b.authorization && b.authorization.consent_url) || b.consent_url)) || '';
 const unnoclt = async (p) => {
   if (!tk.unno || !cfg.unno_base) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Sem acesso à Unno no momento (renovando). Consulte de novo em 1 minuto.'; return p; }
@@ -178,7 +185,7 @@ const unnoclt = async (p) => {
   if (s.s !== 200 || !s.b) { if (p.tentativas > 40) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Unno: ' + erroDe(s); } return p; }
   const st = String(s.b.status || ''); p.status_unno = st;
   if (st === 'NO_MARGIN') { if (!p.vinculo && resta() > 8000) guardaVinculo(p, await unnoC('GET', '/' + p.application_id + '/margin')); p.situacao = 'sem_margem'; p.passo = 'fim'; p.mensagem = 'Sem margem na Unno'; return p; }
-  if (st === 'NO_OFFERS') { p.passo = 'fim'; if (p.margem != null && p.margem < MARGEM_MIN) { p.situacao = 'sem_margem'; p.mensagem = 'Margem de R$ ' + num(p.margem).toFixed(2).replace('.', ',') + ' na Unno; simulei com R$ ' + p.parcela_simulada + ' e não veio oferta'; } else { p.situacao = 'sem_ofertas'; p.mensagem = 'A Unno não liberou oferta para este CPF'; } return p; }
+  if (st === 'NO_OFFERS') { if (resta() > 8000) { const ap = await unnoC('GET', '/' + p.application_id); const det = motivosUnno(ap.b); if (det.length) p.detalhe = det; } p.passo = 'fim'; if (p.margem != null && p.margem < MARGEM_MIN) { p.situacao = 'sem_margem'; p.mensagem = 'Margem de R$ ' + num(p.margem).toFixed(2).replace('.', ',') + ' na Unno; simulei com R$ ' + p.parcela_simulada + ' e não veio oferta'; } else { p.situacao = 'sem_ofertas'; p.mensagem = 'A Unno não liberou oferta para este CPF'; } return p; }
   if (st === 'FAILED' || st === 'AUTHORIZATION_UNAVAILABLE' || st === 'EXPIRED') { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'A Unno não conseguiu consultar (' + st + ')'; return p; }
   if (st === 'AWAITING_AUTHORIZATION') {
     p.sem_termo = (p.sem_termo || 0) + 1; p.situacao = 'processando'; p.mensagem = 'Assinando o termo na Unno';
@@ -225,6 +232,7 @@ const unnoclt = async (p) => {
   const r = await unnoC('GET', '/' + p.application_id);
   p.ofertas = ((r.b && r.b.offers) || []).filter(o => (!o.status || o.status === 'AVAILABLE') && num(o.net_amount) > 0).map(o => ({ tabela: String(o.common_name || o.table_name || '').trim(), variante: String(o.table_name || '').trim(), banco: String(o.source || ''), seguro: o.insurance_included == null ? true : !!o.insurance_included, prazo: num(o.installment_count), parcela: num(o.installment_amount), valor: num(o.net_amount), offer_id: o.offer_id || '', tabela_id: o.table_id || '', expira: o.expires_at || '' }));
   p.passo = 'fim'; p.situacao = p.ofertas.length ? 'ofertas' : 'sem_ofertas'; p.mensagem = p.ofertas.length ? '' : 'A Unno não liberou oferta';
+  if (!p.ofertas.length) { const det = motivosUnno(r.b); if (det.length) p.detalhe = det; }
   return p;
 };
 

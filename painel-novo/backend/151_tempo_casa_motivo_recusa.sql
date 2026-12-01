@@ -11,3 +11,7 @@
 -- termo da HUB), "menos de 3 meses de carteira", "limite de contratos ativos atingido", "empresa fora da política do banco",
 -- "sem adesão ao saque-aniversário", "sem vínculo CLT elegível", "sem oferta", "erro na consulta (consultar de novo)".
 -- FGTS: um motivo por bancarizadora; se todas iguais, uma frase só ("V8 FGTS: sem autorização").
+
+-- Motivo da Unno CLT por bancarizadora: credito.motivos_unno_da_app(json da solicitação) → detalhe [{banco, situacao, motivo}]
+-- a partir de quotes[].reason (status ≠ COMPLETED/PENDING) e offers[].rejection_reason. Motor (motor.js motivosUnno) grava
+-- partes.unno_clt.detalhe quando não vem oferta. Ficha: motivo fechado em "Ver motivo da recusa" (abre ao clicar).
