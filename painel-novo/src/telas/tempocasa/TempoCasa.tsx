@@ -71,10 +71,12 @@ export default function TempoCasa() {
   const { estado, usuario } = useDados();
   const [busca, setBusca] = useState('');
   const [aberto, setAberto] = useState<Cliente | null>(null);
-  const [comPerdidos, setComPerdidos] = useState(true);
+  const [origem, setOrigem] = useState<'todas' | 'trafego' | 'disparo'>('todas');
   const { cols, sem } = useMemo(() => {
     const q = busca.trim().toLowerCase(), qd = q.replace(/\D/g, '');
-    const L = clientesVisiveis(estado!, usuario!).filter(c => (comPerdidos || c.etapa !== 'perdido')
+    // só quem respondeu ou nos chamou (entrouEm) e não deu negativa (finalizado sem venda)
+    const L = clientesVisiveis(estado!, usuario!).filter(c => !!c.entrouEm && c.etapa !== 'perdido'
+      && (origem === 'todas' || (origem === 'trafego' ? c.origem === 'trafego' : c.origem === 'disparo' || c.origem === 'leads_dia'))
       && (!q || c.nome.toLowerCase().includes(q) || (c.empresa ?? '').toLowerCase().includes(q) || (qd.length >= 3 && (c.telefone.includes(qd) || (c.cpf ?? '').includes(qd)))));
     const cols = FAIXAS.map(() => [] as { c: Cliente; meses: number }[]);
     let sem = 0;
@@ -86,16 +88,20 @@ export default function TempoCasa() {
     });
     cols.forEach(xs => xs.sort((a, b) => b.meses - a.meses));
     return { cols, sem };
-  }, [estado, usuario, busca, comPerdidos]);
+  }, [estado, usuario, busca, origem]);
   return (
     <div>
-      <Titulo titulo="Tempo de casa" sub="Clientes pelo tempo no emprego atual (data de admissão que a Unno informa na consulta). Clique para abrir a ficha." />
+      <Titulo titulo="Tempo de casa" sub="Só clientes que responderam ou nos chamaram, sem quem deu negativa. Pelo tempo no emprego atual (admissão que a Unno informa). Clique para abrir a ficha." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-apagado" />
           <input className="campo w-64 pl-9" placeholder="Nome, empresa, telefone ou CPF" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Buscar cliente" />
         </div>
-        <label className="flex items-center gap-2 text-sm text-suave"><input type="checkbox" checked={comPerdidos} onChange={e => setComPerdidos(e.target.checked)} /> Incluir finalizados sem venda</label>
+        <div className="flex overflow-hidden rounded-lg border border-borda text-sm" role="group" aria-label="Origem">
+          {([['todas', 'Todos'], ['trafego', 'Tráfego'], ['disparo', 'Disparo']] as const).map(([id, nome]) => (
+            <button key={id} className={'px-3 py-1.5 ' + (origem === id ? 'bg-marca text-white' : 'bg-cartao text-suave hover:bg-fundo')} onClick={() => setOrigem(id)}>{nome}</button>
+          ))}
+        </div>
         <span className="text-xs text-apagado">{sem} clientes ainda sem data de admissão (aparecem quando forem consultados na Unno)</span>
       </div>
       <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
