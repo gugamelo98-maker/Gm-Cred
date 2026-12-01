@@ -13,7 +13,7 @@ import Ficha, { COR_ETAPA, MotivoPerda, nomeAtendente, useMoverCliente } from '@
 import Bolha from './Bolha';
 import Compositor from './Compositor';
 
-type Filtro = 'todas' | 'nao_lidas' | 'minhas' | 'sem_resp' | 'humano' | 'ia';
+type Filtro = 'meus' | 'todas' | 'nao_lidas' | 'minhas' | 'sem_resp' | 'humano' | 'ia';
 
 /** Prévia da última mensagem na lista (texto, ou o tipo da mídia). */
 function previa(m: Mensagem | undefined, c: Cliente) {
@@ -26,7 +26,7 @@ export default function Conversas() {
   const { estado, usuario, trocar, definir, executar } = useDados();
   const mover = useMoverCliente();
   const [params, setParams] = useSearchParams();
-  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [filtro, setFiltro] = useState<Filtro>(() => usuario?.papel === 'admin' ? 'meus' : 'todas');
   const [busca, setBusca] = useState('');
   const [msgs, setMsgs] = useState<Mensagem[] | null>(null);
   const [ultimas, setUltimas] = useState<Record<string, Mensagem>>({});
@@ -44,7 +44,8 @@ export default function Conversas() {
   const atualId = params.get('c');
   const atual = visiveis.find(c => c.id === atualId) ?? null;
 
-  const passa = (c: Cliente, f: Filtro) => f === 'todas' || (f === 'nao_lidas' && c.naoLidas > 0) || (f === 'minhas' && c.responsavel === eu.id)
+  // Meus atendimentos (admin): tráfego e disparo = cliente com o admin ou ainda sem responsável; some quem está com vendedor
+  const passa = (c: Cliente, f: Filtro) => f === 'todas' || (f === 'meus' && (c.responsavel === eu.id || !c.responsavel)) || (f === 'nao_lidas' && c.naoLidas > 0) || (f === 'minhas' && c.responsavel === eu.id)
     || (f === 'sem_resp' && !c.responsavel) || (f === 'humano' && c.atendente !== 'ia') || (f === 'ia' && c.atendente === 'ia');
   // pagos e perdidos saem da lista de conversas (só voltam se o cliente mandar mensagem nova)
   const ativas = useMemo(() => visiveis.filter(c => (!['perdido', 'posvenda'].includes(c.etapa) || c.naoLidas > 0) && (!resp || c.responsavel === resp)), [visiveis, resp]);
@@ -88,7 +89,7 @@ export default function Conversas() {
   }
 
   const numeroDe = (c: Cliente) => { const n = estado!.numeros.find(x => x.id === c.numeroId); return n ? (n.telefone ? fmtTel(n.telefone) : n.sessao) : ''; };
-  const FILTROS: [Filtro, string][] = [['todas', 'Todas'], ['nao_lidas', 'Não lidas'], ['minhas', 'Minhas'], ...(eu.escopo === 'todos' ? [['sem_resp', 'Sem responsável'] as [Filtro, string]] : []), ['humano', 'Com humano'], ['ia', 'Com IA']];
+  const FILTROS: [Filtro, string][] = [...(eu.papel === 'admin' ? [['meus', 'Meus atendimentos'] as [Filtro, string]] : []), ['todas', 'Todas'], ['nao_lidas', 'Não lidas'], ['minhas', 'Minhas'], ...(eu.escopo === 'todos' ? [['sem_resp', 'Sem responsável'] as [Filtro, string]] : []), ['humano', 'Com humano'], ['ia', 'Com IA']];
   const atendentes = estado!.usuarios.filter(u => u.ativo);
 
   return (
