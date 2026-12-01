@@ -1,0 +1,7 @@
+-- 149 · Vínculo CLT da Unno (Dataprev) na ficha do cliente.
+-- Motor (n8n [Motor] Motor de Crédito, backend/motor/motor.js): guardaVinculo grava em partes.unno_clt.vinculo
+--   { admissao, empresa, empresa_cnpj, empresa_inicio, margem, salario, ocupacao, emprestimos_ativos } (também no NO_MARGIN).
+-- credito.leads: + admissao date, empresa text, empresa_inicio date; margem vem do vínculo.
+-- Gatilho motor_nasc (motor_consultas, insert/update de cliente ou partes) copia para o lead do mesmo CPF.
+-- painel_cliente devolve admissao, empresa, empresaInicio. Ficha: "Admissão dd/mm/aaaa · X anos e Y meses na empresa",
+-- "Empresa ... aberta em dd/mm/aaaa · tempo".

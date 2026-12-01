@@ -23,6 +23,10 @@ export interface Cliente {
   cpf: string | null;
   /** data de nascimento (AAAA-MM-DD), vinda da consulta nos bancos */
   nascimento?: string | null;
+  /** vínculo CLT (Dataprev via Unno) */
+  admissao?: string | null;
+  empresa?: string | null;
+  empresaInicio?: string | null;
   produto: Produto;
   origem: Origem;
   /** id do disparo, do indicador etc. que trouxe o cliente */

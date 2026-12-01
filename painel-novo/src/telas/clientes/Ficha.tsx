@@ -56,6 +56,11 @@ export default function Ficha({ cliente, fechar }: { cliente: Cliente | null; fe
   const [perder, setPerder] = useState(false);
   if (!cliente) return null;
   const c = estado!.clientes.find(x => x.id === cliente.id) ?? cliente;
+  const dma = (d: string) => d.slice(0, 10).split('-').reverse().join('/');
+  // tempo até hoje: "2 anos e 3 meses" / "7 meses"
+  const tempo = (d: string) => { const [y, m, dd] = d.slice(0, 10).split('-').map(Number); const h = new Date(); let meses = (h.getFullYear() - y) * 12 + (h.getMonth() + 1 - m) - (h.getDate() < dd ? 1 : 0); if (meses < 0) meses = 0;
+    const a = Math.floor(meses / 12), r = meses % 12; return a ? `${a} ${a === 1 ? 'ano' : 'anos'}${r ? ` e ${r} ${r === 1 ? 'mês' : 'meses'}` : ''}` : `${r} ${r === 1 ? 'mês' : 'meses'}`; };
+  const casa = (d: string) => `${dma(d)} · ${tempo(d)} na empresa`;
   const nasc = (d: string) => { const [y, m, dd] = d.slice(0, 10).split('-').map(Number); const h = new Date(); const idade = h.getFullYear() - y - ((h.getMonth() + 1 < m || (h.getMonth() + 1 === m && h.getDate() < dd)) ? 1 : 0); return `${String(dd).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y} · ${idade} anos`; };
   const L = (r: string, v: React.ReactNode) => <div><dt className="text-xs text-apagado">{r}</dt><dd className="num text-sm">{v ?? '—'}</dd></div>;
   return (
@@ -70,7 +75,7 @@ export default function Ficha({ cliente, fechar }: { cliente: Cliente | null; fe
         <span className="text-sm text-apagado">{c.situacao}</span>
       </div>
       <dl className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        {L('Telefone', fmtTel(c.telefone))}{L('CPF', c.cpf ? fmtCpf(c.cpf) : null)}{L('Nascimento', c.nascimento ? nasc(c.nascimento) : null)}{L('Responsável', c.responsavel ? nomeAtendente(c.responsavel, estado!.usuarios) : null)}{L('Atendendo agora', nomeAtendente(c.atendente, estado!.usuarios))}
+        {L('Telefone', fmtTel(c.telefone))}{L('CPF', c.cpf ? fmtCpf(c.cpf) : null)}{L('Nascimento', c.nascimento ? nasc(c.nascimento) : null)}{L('Admissão', c.admissao ? casa(c.admissao) : null)}{L('Empresa', c.empresa ? <>{c.empresa}{c.empresaInicio ? <span className="block text-xs text-apagado">aberta em {dma(c.empresaInicio)} · {tempo(c.empresaInicio)}</span> : null}</> : c.empresaInicio ? `aberta em ${dma(c.empresaInicio)} · ${tempo(c.empresaInicio)}` : null)}{L('Responsável', c.responsavel ? nomeAtendente(c.responsavel, estado!.usuarios) : null)}{L('Atendendo agora', nomeAtendente(c.atendente, estado!.usuarios))}
         {L('Margem', c.margem != null ? brl(c.margem) : null)}{L('Banco', c.banco)}{L('Proposta', c.valorLiberado ? `${brl(c.valorLiberado)} · ${c.prazo}x de ${brl(c.parcela)}` : null)}
         {L('Comissão', c.comissao ? brl(c.comissao) : null)}{L('Entrou', c.entrouEm ? dataHora(c.entrouEm) : 'ainda não respondeu')}{L('Última mensagem', dataHora(c.ultimaMsgEm))}
       </dl>

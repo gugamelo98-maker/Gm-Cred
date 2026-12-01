@@ -148,6 +148,14 @@ const unnoAssina = async (consent) => {
   const r = await http('PUT', cfg.unno_base.replace('/public', '') + '/auth/api/v1/terms/authorize/' + termo, { headers: { Authorization: 'Bearer ' + tk.unno, 'Content-Type': 'application/json' }, body: { customer_full_name: cliente.nome }, timeout: 15000 });
   return r.s >= 200 && r.s < 300;
 };
+// vínculo (Dataprev via Unno): admissão, início da empresa e margem — guarda mesmo quando não tem margem
+const guardaVinculo = (p, m) => {
+  const L = ((m && m.b && m.b.employments) || []).filter(e => !e.termination_date).sort((x, y) => num(y.available_margin) - num(x.available_margin));
+  const vb = L.find(e => num(e.available_margin) > 0 && (!e.eligibility || e.eligibility === 'ELIGIBLE')) || L[0];
+  if (vb) p.vinculo = { admissao: vb.admission_date || null, empresa: vb.employer_name || null, empresa_cnpj: vb.employer_document || null,
+    empresa_inicio: vb.employer_activity_start_date || null, margem: num(vb.available_margin), salario: num(vb.gross_earnings) || null, ocupacao: vb.occupation || null,
+    emprestimos_ativos: vb.active_loans_count != null ? num(vb.active_loans_count) : null };
+};
 const consentDe = (b) => (b && ((b.authorization && b.authorization.consent_url) || b.consent_url)) || '';
 const unnoclt = async (p) => {
   if (!tk.unno || !cfg.unno_base) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Sem acesso à Unno no momento (renovando). Consulte de novo em 1 minuto.'; return p; }
@@ -169,7 +177,7 @@ const unnoclt = async (p) => {
   const s = await unnoC('GET', '/' + p.application_id + '/status');
   if (s.s !== 200 || !s.b) { if (p.tentativas > 40) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Unno: ' + erroDe(s); } return p; }
   const st = String(s.b.status || ''); p.status_unno = st;
-  if (st === 'NO_MARGIN') { p.situacao = 'sem_margem'; p.passo = 'fim'; p.mensagem = 'Sem margem na Unno'; return p; }
+  if (st === 'NO_MARGIN') { if (!p.vinculo && resta() > 8000) guardaVinculo(p, await unnoC('GET', '/' + p.application_id + '/margin')); p.situacao = 'sem_margem'; p.passo = 'fim'; p.mensagem = 'Sem margem na Unno'; return p; }
   if (st === 'NO_OFFERS') { p.passo = 'fim'; if (p.margem != null && p.margem < MARGEM_MIN) { p.situacao = 'sem_margem'; p.mensagem = 'Margem de R$ ' + num(p.margem).toFixed(2).replace('.', ',') + ' na Unno; simulei com R$ ' + p.parcela_simulada + ' e não veio oferta'; } else { p.situacao = 'sem_ofertas'; p.mensagem = 'A Unno não liberou oferta para este CPF'; } return p; }
   if (st === 'FAILED' || st === 'AUTHORIZATION_UNAVAILABLE' || st === 'EXPIRED') { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'A Unno não conseguiu consultar (' + st + ')'; return p; }
   if (st === 'AWAITING_AUTHORIZATION') {
@@ -184,6 +192,8 @@ const unnoclt = async (p) => {
   if (st === 'AWAITING_SIMULATION' && !(num(s.b.offers_count) > 0) && !p.simulou) {
     const m = await unnoC('GET', '/' + p.application_id + '/margin');
     const emps = ((m.b && m.b.employments) || []).filter(e => num(e.available_margin) > 0 && (!e.eligibility || e.eligibility === 'ELIGIBLE')).sort((x, y) => num(y.available_margin) - num(x.available_margin));
+    // vínculo (Dataprev via Unno): admissão, início da empresa e margem — guarda mesmo quando não tem margem
+    guardaVinculo(p, m);
     if (m.s === 200 && !emps.length) { p.situacao = 'sem_margem'; p.passo = 'fim'; p.mensagem = 'Sem margem na Unno'; return p; }
     if (!emps.length) { p.situacao = 'processando'; p.mensagem = 'A Unno está consultando a margem'; return p; }
     p.margem = num(emps[0].available_margin);
