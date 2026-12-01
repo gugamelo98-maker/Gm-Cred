@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bot, Calculator, FileUp, MessageSquarePlus, Mic, Paperclip, Search, UserRound } from 'lucide-react';
 import clsx from 'clsx';
 import { useDados } from '@/estado/Dados';
@@ -12,6 +12,7 @@ import { clientesVisiveis, podeDefinirResponsavel } from '@/util/permissoes';
 import Ficha, { COR_ETAPA, MotivoPerda, nomeAtendente, useMoverCliente } from '@/telas/clientes/Ficha';
 import Bolha from './Bolha';
 import Compositor from './Compositor';
+import SimulacaoConversa from './SimulacaoConversa';
 
 type Filtro = 'meus' | 'todas' | 'nao_lidas' | 'minhas' | 'sem_resp' | 'humano' | 'ia';
 
@@ -35,6 +36,7 @@ export default function Conversas() {
   const [solto, setSolto] = useState<File | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const [nova, setNova] = useState(false);
+  const [simulacao, setSimulacao] = useState(false);
   const [resp, setResp] = useState(params.get('resp') ?? '');
   const fimRef = useRef<HTMLDivElement>(null);
   const eu = usuario!;
@@ -93,7 +95,7 @@ export default function Conversas() {
   const atendentes = estado!.usuarios.filter(u => u.ativo);
 
   return (
-    <div className="-mx-4 -my-5 flex h-[calc(100dvh-90px)] sm:-mx-6 lg:h-[calc(100dvh-30px)]">
+    <div className="relative -mx-4 -my-5 flex h-[calc(100dvh-90px)] sm:-mx-6 lg:h-[calc(100dvh-30px)]">
       <aside className={clsx('flex w-full flex-col border-r border-borda bg-cartao md:w-[340px] md:shrink-0', atual && 'hidden md:flex')}>
         <div className="space-y-2 border-b border-borda p-3">
           <div className="flex items-center justify-between"><h1 className="text-lg font-semibold">Conversas</h1><button className="bt bt-pri !px-2.5 !py-1.5 text-xs" onClick={() => setNova(true)}><MessageSquarePlus size={15} /> Nova conversa</button></div>
@@ -154,7 +156,7 @@ export default function Conversas() {
                 <div className="flex min-w-0 items-baseline gap-2"><span className="truncate font-medium">{atual.nome}</span>{numeroDe(atual) && <span className="num shrink-0 rounded-full bg-marca-claro px-2 py-0.5 text-[11px] font-semibold text-marca" title="Número que está atendendo este cliente">📱 {numeroDe(atual)}</span>}</div>
                 <div className="num truncate text-xs text-apagado">{fmtTel(atual.telefone)} · {atual.produto}</div>
               </button>
-              {atual.cpf && <Link className="bt bt-sm" to={`/motor?cpf=${atual.cpf}&c=${atual.id}`} title="Abre o Motor na última consulta desse CPF para escolher a oferta e digitar"><Calculator size={14} /> Digitar</Link>}
+              {atual.cpf && <button className={clsx('bt bt-sm', simulacao && 'bt-pri')} onClick={() => setSimulacao(v => !v)} title="Mostra a última simulação do Motor desse CPF aqui na conversa"><Calculator size={14} /> Simulação</button>}
               <Etiqueta cor={COR_ETAPA[atual.etapa]}>{nomeEtapa(atual.etapa)}</Etiqueta>
               {gestor && (
                 <select className="campo w-auto py-1 text-xs" value={atual.responsavel ?? ''} onChange={e => responsavel(e.target.value)} aria-label="Responsável pelo cliente">
@@ -185,6 +187,7 @@ export default function Conversas() {
           </>
         )}
       </section>
+      {simulacao && atual?.cpf && <SimulacaoConversa cpf={atual.cpf} clienteId={atual.id} admin={eu.papel === 'admin'} fechar={() => setSimulacao(false)} />}
 
       {ficha && <Ficha cliente={atual} fechar={() => setFicha(false)} />}
       <MotivoPerda cliente={finalizar ? atual : null} cancelar={() => setFinalizar(false)} confirmar={m => { setFinalizar(false); if (atual) mover(atual, 'perdido', m); }} />

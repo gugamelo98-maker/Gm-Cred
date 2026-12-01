@@ -31,3 +31,5 @@
 --   número de quem chamou, mesmo se o cliente já estiver com outro atendente;
 --   o responsável da conversa não muda.
 -- ---------------------------------------------------------------------------
+-- * painel_dados_api 'motor_ultima' aceita {dias} (1 a 365, padrão 1 = 24h) e devolve 'em'
+--   (data da última consulta). O painel "Simulação" da conversa usa dias=365.
