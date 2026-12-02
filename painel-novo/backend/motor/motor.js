@@ -423,7 +423,8 @@ const unnofgts = async (p) => {
 };
 
 // ===================== roda tudo em paralelo =====================
-const PARTES = { v8_clt: v8clt, unno_clt: unnoclt, hub_clt: hubclt, v8_fgts: v8fgts, unno_fgts: unnofgts, hub_fgts: hubfgts };
+// HUB CLT saiu do Motor em 02/12/2026 (hubclt fica só para consultas antigas)
+const PARTES = { v8_clt: v8clt, unno_clt: unnoclt, v8_fgts: v8fgts, unno_fgts: unnofgts, hub_fgts: hubfgts };
 await garantirCliente();
 const alteradas = {};
 await Promise.all(Object.entries(PARTES).map(async ([nome, fn]) => {

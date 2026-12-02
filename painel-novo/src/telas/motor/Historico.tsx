@@ -6,7 +6,7 @@ import { Etiqueta, Vazio } from '@/componentes/ui';
 import { fmtCpf } from '@/util/formato';
 
 interface Item { id: number; cpf: string; cliente: string; em: string; usuario: string | null; usuarioNome: string; comOferta: string[]; semMargem: number; digitado: boolean }
-const nomeParte = (id: string) => { const p = PARTES.find(x => x.id === id); return p ? `${p.banco} ${p.produto}` : id; };
+const nomeParte = (id: string) => { const p = PARTES.find(x => x.id === id); return p ? `${p.banco} ${p.produto}` : id === 'hub_clt' ? 'HUB CLT' : id; };
 
 /** Admin/gestor: quem consultou cada CPF no Motor e o resultado. */
 export default function Historico() {

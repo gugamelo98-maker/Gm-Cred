@@ -83,7 +83,7 @@ export const motor = {
 };
 
 export const PARTES: { id: ParteId; banco: 'V8' | 'Unno' | 'HUB'; produto: 'CLT' | 'FGTS' }[] = [
-  { id: 'v8_clt', banco: 'V8', produto: 'CLT' }, { id: 'unno_clt', banco: 'Unno', produto: 'CLT' }, { id: 'hub_clt', banco: 'HUB', produto: 'CLT' },
+  { id: 'v8_clt', banco: 'V8', produto: 'CLT' }, { id: 'unno_clt', banco: 'Unno', produto: 'CLT' },
   { id: 'v8_fgts', banco: 'V8', produto: 'FGTS' }, { id: 'unno_fgts', banco: 'Unno', produto: 'FGTS' }, { id: 'hub_fgts', banco: 'HUB', produto: 'FGTS' },
 ];
 export const PENDENTE: Situacao[] = ['iniciando', 'processando', 'simulando', 'aguardando_termo', 'aguardando_autorizacao'];

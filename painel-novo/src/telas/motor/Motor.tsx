@@ -315,7 +315,7 @@ export default function Motor() {
   // margem só conta se o banco não recusou o CPF (V8 devolve margem mesmo quando recusa, ex.: empresa inadimplente)
   const margemValida = (p?: Parte) => (p && !['sem_margem', 'sem_ofertas', 'erro'].includes(p.situacao) ? Number(p.margem) || 0 : 0);
   const margemV8 = margemValida(consulta?.partes.v8_clt), margemUnno = margemValida(consulta?.partes.unno_clt);
-  const cltRecusado = !!consulta && (['v8_clt', 'unno_clt', 'hub_clt'] as ParteId[]).every(k => ['sem_margem', 'sem_ofertas', 'erro'].includes(consulta.partes[k]?.situacao ?? ''));
+  const cltRecusado = !!consulta && (['v8_clt', 'unno_clt'] as ParteId[]).every(k => ['sem_margem', 'sem_ofertas', 'erro'].includes(consulta.partes[k]?.situacao ?? ''));
   const margemMax = Math.max(margemV8, margemUnno);
   const limitesV8 = [...new Set([...(consulta?.partes.v8_clt?.limites ?? '').matchAll(/(\d+)x/g)].map(m => +m[1]))].sort((a, b) => b - a);
   async function simular(e: FormEvent) {
@@ -324,7 +324,7 @@ export default function Motor() {
     const v = Number(parcela.replace(/\./g, '').replace(',', '.')) || margemMax;
     if (!(v >= 20)) { setErro('Informe a parcela (mínimo R$ 20).'); return; }
     setErro('');
-    const partes = (['v8_clt', 'unno_clt', 'hub_clt'] as ParteId[]).filter(k => { const p = consulta.partes[k] as Record<string, unknown> | undefined; return !!(p && (p.consult_id || p.application_id || p.presim_id)); });
+    const partes = (['v8_clt', 'unno_clt'] as ParteId[]).filter(k => { const p = consulta.partes[k] as Record<string, unknown> | undefined; return !!(p && (p.consult_id || p.application_id || p.presim_id)); });
     setSimulando(partes);
     await simularParcela(consulta, v, prazo,
       c => { setConsulta(c); memoria = c; },
@@ -432,7 +432,7 @@ export default function Motor() {
                 );
               })()}
               <div className="flex flex-col gap-4">
-                {(prod === 'FGTS' ? ['hub_fgts', 'v8_fgts', 'unno_fgts'] as ParteId[] : ['v8_clt', 'unno_clt', 'hub_clt'] as ParteId[]).map(id => <CartaoBanco key={id} id={id} parte={vista!.partes[id]} ocupado={simulando.includes(id)} digitar={(parte, oferta) => setAlvo({ parte, oferta })} reconsultar={consultando ? undefined : () => refazer(id)} />)}
+                {(prod === 'FGTS' ? ['hub_fgts', 'v8_fgts', 'unno_fgts'] as ParteId[] : ['v8_clt', 'unno_clt'] as ParteId[]).map(id => <CartaoBanco key={id} id={id} parte={vista!.partes[id]} ocupado={simulando.includes(id)} digitar={(parte, oferta) => setAlvo({ parte, oferta })} reconsultar={consultando ? undefined : () => refazer(id)} />)}
               </div>
             </div>
           ))}

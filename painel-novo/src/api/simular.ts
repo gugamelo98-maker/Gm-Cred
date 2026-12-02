@@ -50,17 +50,10 @@ async function unno(c: ConsultaMotor, parcela: number) {
   const ofs = norm(d.ofertas, 'Unno', 'Unno');
   return { parte: 'unno_clt' as ParteId, ofertas: ofs, parcela: parc, mensagem: ofs.length ? '' : d.erro || 'A Unno não liberou oferta com essa parcela' };
 }
-async function hub(c: ConsultaMotor, parcela: number) {
-  const p = c.partes.hub_clt as Record<string, unknown> | undefined;
-  if (!p?.presim_id) return null;
-  const d = await antigo('/escritorio/hub', 'simular', c.cpf, { presim_id: p.presim_id, parcela });
-  const ofs = norm(d.ofertas, 'Tabela CLT', 'HUB');
-  return { parte: 'hub_clt' as ParteId, ofertas: ofs, parcela, mensagem: ofs.length ? '' : d.erro || 'A HUB não liberou oferta com essa parcela' };
-}
 
 /** simula a parcela nos bancos CLT que têm consulta aberta; chama `pronto` a cada banco que termina, com a consulta atualizada */
 export async function simularParcela(c: ConsultaMotor, parcela: number, prazo: string, pronto: (c: ConsultaMotor) => void, falhou: (parte: ParteId, msg: string) => void) {
-  const tarefas: [ParteId, Promise<Awaited<ReturnType<typeof v8>>>][] = [['v8_clt', v8(c, parcela, prazo)], ['unno_clt', unno(c, parcela)], ['hub_clt', hub(c, parcela)]];
+  const tarefas: [ParteId, Promise<Awaited<ReturnType<typeof v8>>>][] = [['v8_clt', v8(c, parcela, prazo)], ['unno_clt', unno(c, parcela)]];
   await Promise.all(tarefas.map(async ([parte, t]) => {
     try {
       const r = await t; if (!r) return;
@@ -68,6 +61,6 @@ export async function simularParcela(c: ConsultaMotor, parcela: number, prazo: s
     } catch (e) { falhou(parte, (e as Error).message); }
   }));
 }
-export const temSimulacao = (c: ConsultaMotor | null) => !!c && (['v8_clt', 'unno_clt', 'hub_clt'] as ParteId[]).some(k => {
+export const temSimulacao = (c: ConsultaMotor | null) => !!c && (['v8_clt', 'unno_clt'] as ParteId[]).some(k => {
   const p = c.partes[k] as Record<string, unknown> | undefined; return !!(p && (p.consult_id || p.application_id || p.presim_id));
 });
