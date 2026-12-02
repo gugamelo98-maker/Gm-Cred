@@ -80,6 +80,12 @@ function CartaoBanco({ id, parte, digitar, ocupado, reconsultar }: { id: ParteId
         <ul className="px-4 pt-2 text-xs text-apagado">{parte.detalhe.map(d => <li key={d.banco}>• <b>{d.banco}</b>: {SITUACAO[d.situacao]?.[0] ?? d.situacao}</li>)}</ul>
       )}
       {parte?.link_termo && <a className="mx-4 mt-2 inline-flex items-center gap-1 text-sm text-marca underline" href={parte.link_termo} target="_blank" rel="noreferrer">Link do termo <ExternalLink size={12} /></a>}
+      {parte?.signature_link && (
+        <div className="mx-4 mt-2 flex flex-wrap items-center gap-2">
+          <a className="inline-flex items-center gap-1 text-sm text-marca underline" href={parte.signature_link} target="_blank" rel="noreferrer">Link de autorização Ágil <ExternalLink size={12} /></a>
+          <button className="bt bt-sm" onClick={() => navigator.clipboard?.writeText(parte.signature_link!)}><Copy size={12} /> Copiar</button>
+        </div>
+      )}
       {grupos.length > 0 && (
         <ul className="mt-2">
           {grupos.map(g => {
@@ -314,9 +320,9 @@ export default function Motor() {
   }
   // margem só conta se o banco não recusou o CPF (V8 devolve margem mesmo quando recusa, ex.: empresa inadimplente)
   const margemValida = (p?: Parte) => (p && !['sem_margem', 'sem_ofertas', 'erro'].includes(p.situacao) ? Number(p.margem) || 0 : 0);
-  const margemV8 = margemValida(consulta?.partes.v8_clt), margemUnno = margemValida(consulta?.partes.unno_clt);
-  const cltRecusado = !!consulta && (['v8_clt', 'unno_clt'] as ParteId[]).every(k => ['sem_margem', 'sem_ofertas', 'erro'].includes(consulta.partes[k]?.situacao ?? ''));
-  const margemMax = Math.max(margemV8, margemUnno);
+  const margemV8 = margemValida(consulta?.partes.v8_clt), margemUnno = margemValida(consulta?.partes.unno_clt), margemAgil = margemValida(consulta?.partes.agil_clt);
+  const cltRecusado = !!consulta && (['v8_clt', 'unno_clt', 'agil_clt'] as ParteId[]).every(k => ['sem_margem', 'sem_ofertas', 'erro', 'sem_autorizacao'].includes(consulta.partes[k]?.situacao ?? ''));
+  const margemMax = Math.max(margemV8, margemUnno, margemAgil);
   const limitesV8 = [...new Set([...(consulta?.partes.v8_clt?.limites ?? '').matchAll(/(\d+)x/g)].map(m => +m[1]))].sort((a, b) => b - a);
   async function simular(e: FormEvent) {
     e.preventDefault();
@@ -353,7 +359,7 @@ export default function Motor() {
 
   return (
     <div>
-      <Titulo titulo="Motor de Crédito" sub="Cola o CPF: consulta CLT e FGTS na V8, Unno e HUB e mostra primeiro o que mais comissiona."
+      <Titulo titulo="Motor de Crédito" sub="Cola o CPF: consulta CLT e FGTS na V8, Unno e HUB, e CLT no Ágil. Mostra primeiro o que mais comissiona."
         acoes={(voltaId || ehAdmin) ? <div className="flex flex-wrap gap-2">
           {ehAdmin && <ConectarAgil />}
           {voltaId && <Link className="bt" to={`/conversas?c=${voltaId}`}><ArrowLeft size={16} /> Voltar para a conversa{voltaCliente ? ` de ${voltaCliente.nome.split(' ')[0]}` : ''}</Link>}
@@ -399,7 +405,7 @@ export default function Motor() {
             <div className="text-right">
               <div className="text-xs text-suave">Margem disponível (parcela máxima por mês)</div>
               <div className={`num text-3xl font-extrabold ${cltRecusado ? 'text-red-600' : ''}`}>{cltRecusado ? 'Sem crédito CLT aprovado' : margemMax ? brl(margemMax) : '—'}</div>
-              {(margemV8 > 0 || margemUnno > 0) && <div className="text-xs text-apagado">{[margemV8 > 0 && `V8 ${brl(margemV8)}`, margemUnno > 0 && `Unno ${brl(margemUnno)}`].filter(Boolean).join(' · ')}</div>}
+              {(margemV8 > 0 || margemUnno > 0 || margemAgil > 0) && <div className="text-xs text-apagado">{[margemV8 > 0 && `V8 ${brl(margemV8)}`, margemUnno > 0 && `Unno ${brl(margemUnno)}`, margemAgil > 0 && `Ágil ${brl(margemAgil)}`].filter(Boolean).join(' · ')}</div>}
             </div>
           </div>
         )}
@@ -432,7 +438,7 @@ export default function Motor() {
                 );
               })()}
               <div className="flex flex-col gap-4">
-                {(prod === 'FGTS' ? ['hub_fgts', 'v8_fgts', 'unno_fgts'] as ParteId[] : ['v8_clt', 'unno_clt'] as ParteId[]).map(id => <CartaoBanco key={id} id={id} parte={vista!.partes[id]} ocupado={simulando.includes(id)} digitar={(parte, oferta) => setAlvo({ parte, oferta })} reconsultar={consultando ? undefined : () => refazer(id)} />)}
+                {(prod === 'FGTS' ? ['hub_fgts', 'v8_fgts', 'unno_fgts'] as ParteId[] : ['v8_clt', 'unno_clt', 'agil_clt'] as ParteId[]).map(id => <CartaoBanco key={id} id={id} parte={vista!.partes[id]} ocupado={simulando.includes(id)} digitar={(parte, oferta) => setAlvo({ parte, oferta })} reconsultar={consultando ? undefined : () => refazer(id)} />)}
               </div>
             </div>
           ))}
