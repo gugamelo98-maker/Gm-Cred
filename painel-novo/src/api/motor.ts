@@ -8,8 +8,8 @@ const BASE = (import.meta.env.VITE_N8N_WEBHOOK as string | undefined) || 'https:
 const CHAVE = 'gm_painel_token';
 import { token } from './painel';
 
-export type ParteId = 'v8_clt' | 'unno_clt' | 'hub_clt' | 'v8_fgts' | 'unno_fgts' | 'hub_fgts';
-export type Situacao = 'iniciando' | 'processando' | 'simulando' | 'aguardando_termo' | 'aguardando_autorizacao'
+export type ParteId = 'v8_clt' | 'unno_clt' | 'hub_clt' | 'v8_fgts' | 'unno_fgts' | 'hub_fgts' | 'agil_clt';
+export type Situacao = 'iniciando' | 'processando' | 'simulando' | 'aguardando_termo' | 'aguardando_autorizacao' | 'aguardando_aceite'
   | 'ofertas' | 'sem_ofertas' | 'sem_margem' | 'sem_saldo' | 'sem_autorizacao' | 'sem_adesao' | 'erro';
 
 export interface OfertaMotor {
@@ -21,7 +21,7 @@ export interface OfertaMotor {
 export interface DetalheFgts { banco: string; situacao: Situacao; motivo: string }
 export interface Parte {
   situacao: Situacao; mensagem?: string; ofertas: OfertaMotor[]; margem?: number; limites?: string;
-  detalhe?: DetalheFgts[]; link_termo?: string; tentativas?: number;
+  detalhe?: DetalheFgts[]; link_termo?: string; signature_link?: string; tentativas?: number;
 }
 export interface ConsultaMotor {
   ok: boolean; id: number; cpf: string; erro?: string;
@@ -82,8 +82,8 @@ export const motor = {
     post<ResultadoDigitacao>('/motor/digitar', { k: sessao.ler(), id, parte, acao: 'link', proposta }),
 };
 
-export const PARTES: { id: ParteId; banco: 'V8' | 'Unno' | 'HUB'; produto: 'CLT' | 'FGTS' }[] = [
-  { id: 'v8_clt', banco: 'V8', produto: 'CLT' }, { id: 'unno_clt', banco: 'Unno', produto: 'CLT' },
+export const PARTES: { id: ParteId; banco: 'V8' | 'Unno' | 'HUB' | 'Ágil'; produto: 'CLT' | 'FGTS' }[] = [
+  { id: 'v8_clt', banco: 'V8', produto: 'CLT' }, { id: 'unno_clt', banco: 'Unno', produto: 'CLT' }, { id: 'agil_clt', banco: 'Ágil', produto: 'CLT' },
   { id: 'v8_fgts', banco: 'V8', produto: 'FGTS' }, { id: 'unno_fgts', banco: 'Unno', produto: 'FGTS' }, { id: 'hub_fgts', banco: 'HUB', produto: 'FGTS' },
 ];
-export const PENDENTE: Situacao[] = ['iniciando', 'processando', 'simulando', 'aguardando_termo', 'aguardando_autorizacao'];
+export const PENDENTE: Situacao[] = ['iniciando', 'processando', 'simulando', 'aguardando_termo', 'aguardando_autorizacao', 'aguardando_aceite'];

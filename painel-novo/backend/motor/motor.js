@@ -422,9 +422,51 @@ const unnofgts = async (p) => {
   return fechaFgts(p, bancos.map(bz => { const tem = p.ofertas.some(o => String(o.banco).toUpperCase() === bz); const m = motivos.find(x => x.banco === bz); return { banco: bz, ofertas: tem, motivo: tem ? '' : ((m && m.motivo) || 'sem oferta') }; }));
 };
 
+// ===================== CLT Ágil (via proxy Oracle wpp.gmcredconsignado.com.br) =====================
+const AGIL = 'https://wpp.gmcredconsignado.com.br';
+const agilH = () => ({ 'X-Api-Key': cfg.agil_key || '', Authorization: 'Bearer ' + (tk.agil || ''), 'Content-Type': 'application/json', Accept: 'application/json', Origin: 'https://correspondente.agil.com.br', Referer: 'https://correspondente.agil.com.br/' });
+const agilCall = (method, path, body) => http(method, AGIL + path, { headers: agilH(), body, timeout: 25000 });
+const agilclt = async (p) => {
+  if (!tk.agil) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Sem token do Ágil. Clique em "Conectar Ágil" no painel.'; return p; }
+  // 1. tenta pré-aprovação (funciona se o cliente já autorizou antes ou acabou de autorizar)
+  const pre = await agilCall('GET', '/agil/consigned-worker/analysis/pre-approval/' + String(cpf).replace(/\D/g, ''));
+  if (pre.s === 200 && pre.b && num(pre.b.simulation_released_value) > 0) {
+    p.margem = num(pre.b.simulation_available_margin);
+    p.valor_liberado = num(pre.b.simulation_released_value);
+    p.parcelas_max = num(pre.b.simulation_installments_max_qnty);
+    p.ofertas = [{ tabela: 'CLT Consignado', banco: 'Ágil', prazo: p.parcelas_max, valor: p.valor_liberado, parcela: p.margem }];
+    p.passo = 'fim'; p.situacao = 'ofertas'; p.mensagem = '';
+    return p;
+  }
+  // 2. se já enviou o link, continua esperando (pre-approval vai retornar ok quando o cliente aceitar)
+  if (p.passo === 'aguardando_aceite') {
+    p.situacao = 'aguardando_aceite';
+    p.mensagem = 'Aguardando o cliente aceitar o termo do Ágil';
+    if (p.tentativas > 40) { p.situacao = 'sem_autorizacao'; p.passo = 'fim'; p.mensagem = 'O cliente não autorizou no Ágil (tempo esgotado)'; }
+    return p;
+  }
+  // 3. primeira vez: espera os dados do cliente e gera o link de autorização
+  if (!cliente.nome) {
+    p.situacao = 'processando'; p.mensagem = 'Buscando dados do cliente para o Ágil';
+    if (p.tentativas > 4) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Faltam dados do cliente para o Ágil (nome)'; }
+    return p;
+  }
+  const auth = await agilCall('POST', '/agil/consigned-worker/self-hire/credit-solicitation/send-data-access-authorization-request', {
+    cell_phone: '(41) 95595-5555', cpf: String(cpf).replace(/\D/g, ''), name: String(cliente.nome).trim()
+  });
+  if (auth.s === 200 && auth.b && auth.b.info && auth.b.info.signature_link) {
+    p.signature_link = auth.b.info.signature_link;
+    p.passo = 'aguardando_aceite'; p.situacao = 'aguardando_aceite';
+    p.mensagem = 'Mande este link para o cliente autorizar a consulta no Ágil';
+    return p;
+  }
+  p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Ágil: ' + erroDe(auth);
+  return p;
+};
+
 // ===================== roda tudo em paralelo =====================
 // HUB CLT saiu do Motor em 02/12/2026 (hubclt fica só para consultas antigas)
-const PARTES = { v8_clt: v8clt, unno_clt: unnoclt, v8_fgts: v8fgts, unno_fgts: unnofgts, hub_fgts: hubfgts };
+const PARTES = { v8_clt: v8clt, unno_clt: unnoclt, agil_clt: agilclt, v8_fgts: v8fgts, unno_fgts: unnofgts, hub_fgts: hubfgts };
 await garantirCliente();
 const alteradas = {};
 await Promise.all(Object.entries(PARTES).map(async ([nome, fn]) => {

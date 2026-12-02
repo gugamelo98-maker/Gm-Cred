@@ -17,7 +17,7 @@ import {
 
 const SITUACAO: Record<Situacao, [string, Cor]> = {
   iniciando: ['Consultando', 'roxo'], processando: ['Consultando', 'roxo'], simulando: ['Simulando', 'roxo'],
-  aguardando_termo: ['Aguardando termo', 'amarelo'], aguardando_autorizacao: ['Aguardando autorização', 'amarelo'],
+  aguardando_termo: ['Aguardando termo', 'amarelo'], aguardando_autorizacao: ['Aguardando autorização', 'amarelo'], aguardando_aceite: ['Aguardando aceite', 'amarelo'],
   ofertas: ['Com ofertas', 'verde'], sem_ofertas: ['Sem ofertas', 'cinza'], sem_margem: ['Sem margem', 'cinza'],
   sem_saldo: ['Sem saldo', 'cinza'], sem_autorizacao: ['Sem autorização', 'amarelo'], sem_adesao: ['Sem adesão', 'amarelo'], erro: ['Erro', 'vermelho'],
 };
