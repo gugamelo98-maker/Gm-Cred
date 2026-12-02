@@ -66,3 +66,11 @@ O banco já manda o link (SMS); podemos mandar o `signature_link` também pelo n
 2. Gravar caso real aprovado (pre-approval OK + simulação + digitação).
 3. Implementar parte `agil_clt` no Motor (motor.js): enviar autorização → aguardar aceite → pre-approval.
 4. Botão "Conectar Ágil" no painel para receber o token de 3h.
+
+## Resultado dos testes de acesso (02/12/2026)
+- Ambiente do Claude: 403 Cloudflare ("Attention Required").
+- **n8n (Cloudfy): 403 Cloudflare também** (GET /api/web-manager/state sem login). Fluxo de teste apagado.
+- Próxima tentativa: servidor Oracle SP (wpp.gmcredconsignado.com.br) como proxy — pedir à IA que cuida
+  dele uma rota que repasse chamadas para correspondente.agil.com.br (e assinatura.agil.com.br) com
+  o Bearer recebido. Se a Oracle também for bloqueada, a opção é rodar as chamadas no navegador do
+  atendente (extensão/bookmarklet no portal logado) e mandar o resultado ao CRM.
