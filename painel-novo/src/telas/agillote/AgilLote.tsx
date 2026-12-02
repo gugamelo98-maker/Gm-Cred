@@ -1,12 +1,36 @@
-import { useMemo, useState } from 'react';
-import { PlayCircle, Search } from 'lucide-react';
-import { Titulo } from '@/componentes/ui';
-import { fmtCpf, fmtTel } from '@/util/formato';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PlayCircle, RefreshCw, Search } from 'lucide-react';
+import { Titulo, Kpi } from '@/componentes/ui';
+import { brl, fmtCpf, fmtTel } from '@/util/formato';
 
 const N8N_BASE = (import.meta.env.VITE_N8N_WEBHOOK as string | undefined) || 'https://rarelookingorca-n8n.cloudfy.live/webhook';
-const WEBHOOK = N8N_BASE + '/agil-lote-trafego';
+const WEBHOOK_TRIGGER = N8N_BASE + '/agil-lote-trafego';
+const WEBHOOK_STATUS  = N8N_BASE + '/agil-lote-status';
+const TOTAL_LEADS = 344;
 
 type Lead = { id: number; cpf: string; nome: string; tel: string; data: string };
+
+type Resultado = {
+  cpf: string;
+  nome: string | null;
+  status: 'aprovado' | 'cadastrado_sem_margem' | 'nao_cadastrado' | 'nao_encontrado' | 'sem_autorizacao';
+  margem: number | null;
+  valor_liberado: number | null;
+  parcelas_max: number | null;
+  nome_mae: string | null;
+  telefone_agil: string | null;
+  telefone_bate: boolean | null;
+  consultado_em: string | null;
+  erro: string | null;
+};
+
+const STATUS_LABEL: Record<string, { txt: string; cls: string }> = {
+  aprovado:              { txt: 'Aprovado',       cls: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300' },
+  cadastrado_sem_margem: { txt: 'Sem margem',     cls: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300' },
+  nao_cadastrado:        { txt: 'Não cadastrado',  cls: 'bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-300' },
+  nao_encontrado:        { txt: 'Não encontrado',  cls: 'bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-300' },
+  sem_autorizacao:       { txt: 'Sem autorização', cls: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300' },
+};
 
 // 344 leads do tráfego pago (origem=trafego_lp, sem teste)
 const LEADS: Lead[] = [
@@ -358,9 +382,37 @@ const LEADS: Lead[] = [
 
 export default function AgilLote() {
   const [busca, setBusca] = useState('');
+  const [buscaRes, setBuscaRes] = useState('');
   const [disparando, setDisparando] = useState(false);
-  const [disparado, setDisparado] = useState(false);
   const [erroDisparo, setErroDisparo] = useState('');
+  const [resultados, setResultados] = useState<Resultado[]>([]);
+  const [carregandoStatus, setCarregandoStatus] = useState(false);
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(null);
+  const [erroStatus, setErroStatus] = useState('');
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const buscarStatus = useCallback(async () => {
+    try {
+      setCarregandoStatus(true);
+      setErroStatus('');
+      const r = await fetch(WEBHOOK_STATUS, { method: 'GET' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json() as { results: Resultado[]; processados: number };
+      setResultados(data.results ?? []);
+      setUltimaAtualizacao(new Date());
+    } catch (e) {
+      setErroStatus('n8n offline ou sem resultados ainda');
+    } finally {
+      setCarregandoStatus(false);
+    }
+  }, []);
+
+  // polling a cada 15s
+  useEffect(() => {
+    buscarStatus();
+    timerRef.current = setInterval(buscarStatus, 15000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [buscarStatus]);
 
   const lista = useMemo(() => {
     const q = busca.toLowerCase().trim();
@@ -368,36 +420,54 @@ export default function AgilLote() {
     return LEADS.filter(l =>
       l.nome.toLowerCase().includes(q) ||
       l.cpf.includes(q) ||
-      fmtCpf(l.cpf).includes(q) ||
-      l.tel.replace(/\D/g, '').includes(q.replace(/\D/g, ''))
+      fmtCpf(l.cpf).includes(q)
     );
   }, [busca]);
+
+  const listaRes = useMemo(() => {
+    const q = buscaRes.toLowerCase().trim();
+    if (!q) return resultados;
+    return resultados.filter(r =>
+      (r.nome || '').toLowerCase().includes(q) ||
+      r.cpf.includes(q) ||
+      fmtCpf(r.cpf).includes(q)
+    );
+  }, [buscaRes, resultados]);
 
   async function iniciarConsulta() {
     setDisparando(true);
     setErroDisparo('');
     try {
-      await fetch(WEBHOOK, { method: 'GET', mode: 'no-cors' });
-      setDisparado(true);
+      await fetch(WEBHOOK_TRIGGER, { method: 'GET', mode: 'no-cors' });
     } catch {
-      setErroDisparo('Não foi possível conectar ao n8n. Verifique se está online.');
+      // no-cors não dá erro mesmo se offline
     } finally {
       setDisparando(false);
     }
+    // aguarda 3s e busca status para confirmar
+    setTimeout(buscarStatus, 3000);
   }
+
+  const aprovados   = resultados.filter(r => r.status === 'aprovado');
+  const totalBrl    = aprovados.reduce((s, r) => s + (r.valor_liberado ?? 0), 0);
+  const processados = resultados.length;
 
   return (
     <div>
       <Titulo
         titulo="Lote Ágil — Tráfego Pago"
-        sub={`${LEADS.length} leads do tráfego pago para consulta de margem CLT na Ágil. Clique em Iniciar para processar todos em background.`}
+        sub={`${TOTAL_LEADS} leads do tráfego pago · consulta de margem CLT na Ágil`}
         acoes={
-          disparado
-            ? <span className="rounded-lg border border-green-600 bg-green-50 px-4 py-2 text-sm font-medium text-green-800 dark:bg-green-500/10 dark:text-green-300">✓ Consulta iniciada no n8n</span>
-            : <button className="bt bt-pri" onClick={iniciarConsulta} disabled={disparando}>
-                <PlayCircle size={16} />
-                {disparando ? 'Iniciando…' : 'Iniciar Consulta Ágil'}
-              </button>
+          <div className="flex items-center gap-2">
+            <button className="bt" onClick={buscarStatus} disabled={carregandoStatus} title="Atualizar resultados">
+              <RefreshCw size={14} className={carregandoStatus ? 'animate-spin' : ''} />
+              {ultimaAtualizacao ? ultimaAtualizacao.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Atualizar'}
+            </button>
+            <button className="bt bt-pri" onClick={iniciarConsulta} disabled={disparando}>
+              <PlayCircle size={16} />
+              {disparando ? 'Disparando…' : processados > 0 ? 'Continuar Lote' : 'Iniciar Consulta Ágil'}
+            </button>
+          </div>
         }
       />
 
@@ -407,20 +477,91 @@ export default function AgilLote() {
         </div>
       )}
 
-      {disparado && (
-        <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
-          O processo está rodando em background no n8n — pode fechar esta página. Os resultados ficam salvos em <code>credito.agil_lote</code> e aparecerão aqui quando a tela for atualizada com o endpoint de resultados.
+      {/* KPIs */}
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Kpi rotulo="Consultados" valor={`${processados} / ${TOTAL_LEADS}`} />
+        <Kpi rotulo="Aprovados" valor={aprovados.length} />
+        <Kpi rotulo="Potencial" valor={brl(totalBrl)} />
+        <Kpi rotulo="Faltam" valor={TOTAL_LEADS - processados} />
+      </div>
+
+      {/* Barra de progresso */}
+      {processados > 0 && (
+        <div className="mb-6 cartao p-4">
+          <div className="mb-2 flex justify-between text-xs text-apagado">
+            <span>Progresso do lote</span>
+            <span>{processados} / {TOTAL_LEADS} ({Math.round(processados / TOTAL_LEADS * 100)}%)</span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-fundo">
+            <div
+              className="h-2 rounded-full bg-marca transition-all duration-500"
+              style={{ width: `${Math.min(100, processados / TOTAL_LEADS * 100)}%` }}
+            />
+          </div>
         </div>
       )}
 
+      {/* Tabela de resultados */}
+      {(processados > 0 || erroStatus) && (
+        <div className="cartao overflow-x-auto mb-6">
+          <div className="flex flex-wrap items-center gap-3 border-b border-borda px-4 py-3">
+            <span className="text-sm font-semibold">Resultados da Ágil</span>
+            <div className="relative flex-1 min-w-[200px]">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-apagado" />
+              <input type="search" placeholder="Filtrar resultados…" className="campo pl-8 w-full text-sm" value={buscaRes} onChange={e => setBuscaRes(e.target.value)} />
+            </div>
+            {erroStatus && <span className="text-xs text-apagado">{erroStatus}</span>}
+          </div>
+          {!listaRes.length ? (
+            <div className="p-6 text-center text-sm text-apagado">Nenhum resultado ainda.</div>
+          ) : (
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>CPF</th>
+                  <th>Status</th>
+                  <th>Margem</th>
+                  <th>Liberado</th>
+                  <th>Parcelas</th>
+                  <th>Nome da mãe</th>
+                  <th>Tel. Ágil</th>
+                  <th>Bate?</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listaRes.map(r => {
+                  const st = STATUS_LABEL[r.status] ?? { txt: r.status, cls: 'bg-slate-100 text-slate-600' };
+                  return (
+                    <tr key={r.cpf}>
+                      <td className="font-medium">{r.nome ?? '—'}</td>
+                      <td className="num">{fmtCpf(r.cpf)}</td>
+                      <td><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.txt}</span></td>
+                      <td className="num">{r.margem != null ? brl(r.margem) : '—'}</td>
+                      <td className="num">{r.valor_liberado != null ? brl(r.valor_liberado) : '—'}</td>
+                      <td className="num">{r.parcelas_max ?? '—'}</td>
+                      <td>{r.nome_mae ?? '—'}</td>
+                      <td className="num">{r.telefone_agil ? fmtTel(r.telefone_agil) : '—'}</td>
+                      <td className="text-center">{r.telefone_bate === true ? '✓' : r.telefone_bate === false ? '✗' : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* Tabela de leads */}
       <div className="cartao overflow-x-auto">
         <div className="flex flex-wrap items-center gap-3 border-b border-borda px-4 py-3">
+          <span className="text-sm font-semibold">Leads do tráfego pago</span>
           <div className="relative flex-1 min-w-[200px]">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-apagado" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-apagado" />
             <input
               type="search"
-              placeholder="Buscar por nome, CPF ou telefone…"
-              className="campo pl-9 w-full"
+              placeholder="Buscar por nome ou CPF…"
+              className="campo pl-8 w-full text-sm"
               value={busca}
               onChange={e => setBusca(e.target.value)}
               autoComplete="off"
@@ -433,17 +574,11 @@ export default function AgilLote() {
         </div>
 
         {!lista.length ? (
-          <div className="p-8 text-center text-sm text-apagado">Nenhum lead encontrado.</div>
+          <div className="p-6 text-center text-sm text-apagado">Nenhum lead encontrado.</div>
         ) : (
           <table className="tabela">
             <thead>
-              <tr>
-                <th>#</th>
-                <th>Nome</th>
-                <th>CPF</th>
-                <th>Telefone</th>
-                <th>Data</th>
-              </tr>
+              <tr><th>#</th><th>Nome</th><th>CPF</th><th>Telefone</th><th>Data</th></tr>
             </thead>
             <tbody>
               {lista.map((l, i) => (
