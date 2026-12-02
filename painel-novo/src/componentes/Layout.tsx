@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Activity, BarChart3, Briefcase, Magnet, Columns3, Users, MessageCircle, Calculator, Send, Smartphone, Flame, Gift, Wallet, UserCog, LogOut, Menu, Moon, Sun, X,
+  Activity, BarChart3, Briefcase, Magnet, Columns3, Users, MessageCircle, Calculator, Send, Smartphone, Flame, Gift, Wallet, UserCog, LogOut, Menu, Moon, Sun, X, Database,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useDados } from '@/estado/Dados';
@@ -36,6 +36,7 @@ export const MENU: { grupo: string; itens: ItemMenu[] }[] = [
     { para: '/indicacoes', nome: 'Indicações', icone: Gift, papeis: GESTAO },
     { para: '/financeiro', nome: 'Financeiro', icone: Wallet, papeis: GESTAO },
     { para: '/usuarios', nome: 'Usuários', icone: UserCog, papeis: ['admin'] },
+    { para: '/agil-lote', nome: 'Lote Ágil', icone: Database, papeis: ['admin'] },
   ] },
 ];
 
