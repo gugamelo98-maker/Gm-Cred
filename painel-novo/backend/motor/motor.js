@@ -428,24 +428,54 @@ const agilH = () => ({ 'X-Api-Key': cfg.agil_key || '', Authorization: 'Bearer '
 const agilCall = (method, path, body) => http(method, AGIL + path, { headers: agilH(), body, timeout: 25000 });
 const agilclt = async (p) => {
   if (!tk.agil) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Sem token do Ágil. Clique em "Conectar Ágil" no painel.'; return p; }
-  // 1. tenta pré-aprovação (funciona se o cliente já autorizou antes ou acabou de autorizar)
+  // 1. tenta pré-aprovação
   const pre = await agilCall('GET', '/agil/consigned-worker/analysis/pre-approval/' + String(cpf).replace(/\D/g, ''));
   if (pre.s === 200 && pre.b && num(pre.b.simulation_released_value) > 0) {
     p.margem = num(pre.b.simulation_available_margin);
     p.valor_liberado = num(pre.b.simulation_released_value);
     p.parcelas_max = num(pre.b.simulation_installments_max_qnty);
-    p.ofertas = [{ tabela: 'CLT Consignado', banco: 'Ágil', prazo: p.parcelas_max, valor: p.valor_liberado, parcela: p.margem }];
-    p.passo = 'fim'; p.situacao = 'ofertas'; p.mensagem = '';
+    p.desk_flow_id = pre.b.desk_flow_id || p.desk_flow_id || '';
+    // 2. simula múltiplos prazos
+    const pmx = p.parcelas_max;
+    const prazos = [pmx, 24, 18, 12, 6].filter((v, i, a) => v > 0 && a.indexOf(v) === i && v <= pmx).sort((a, b) => b - a).slice(0, 5);
+    const rs = await Promise.all(prazos.map(pr => agilCall('POST', '/agil/consigned-worker/simulation', {
+      desk_flow_id: p.desk_flow_id,
+      installments: pr,
+      requested_value: String(p.valor_liberado.toFixed(2))
+    })));
+    const ofertas = [];
+    rs.forEach(r => {
+      if (r.s === 200 && Array.isArray(r.b)) {
+        r.b.forEach(s => {
+          if (num(s.requested_value) > 0 && num(s.installment_value) > 0) {
+            ofertas.push({
+              tabela: String(s.description || 'CLT Consignado').replace(/^\[\d+\] - [^-]+ - /, '').trim() || 'CLT Consignado',
+              banco: 'Ágil',
+              prazo: num(s.term),
+              parcela: num(s.installment_value),
+              valor: num(s.requested_value),
+              seguro: !!s.has_insurance,
+              taxa: num(s.rate_month),
+              sim_id: s.simulation_id || ''
+            });
+          }
+        });
+      }
+    });
+    p.ofertas = ofertas;
+    p.passo = 'fim';
+    p.situacao = ofertas.length ? 'ofertas' : 'sem_ofertas';
+    p.mensagem = ofertas.length ? '' : 'O Ágil não retornou simulações';
     return p;
   }
-  // 2. se já enviou o link, continua esperando (pre-approval vai retornar ok quando o cliente aceitar)
+  // 3. se já enviou o link, continua esperando (pre-approval vai retornar ok quando o cliente aceitar)
   if (p.passo === 'aguardando_aceite') {
     p.situacao = 'aguardando_aceite';
     p.mensagem = 'Aguardando o cliente aceitar o termo do Ágil';
     if (p.tentativas > 40) { p.situacao = 'sem_autorizacao'; p.passo = 'fim'; p.mensagem = 'O cliente não autorizou no Ágil (tempo esgotado)'; }
     return p;
   }
-  // 3. primeira vez: espera os dados do cliente e gera o link de autorização
+  // 4. primeira vez: espera os dados do cliente e gera o link de autorização
   if (!cliente.nome) {
     p.situacao = 'processando'; p.mensagem = 'Buscando dados do cliente para o Ágil';
     if (p.tentativas > 4) { p.situacao = 'erro'; p.passo = 'fim'; p.mensagem = 'Faltam dados do cliente para o Ágil (nome)'; }
