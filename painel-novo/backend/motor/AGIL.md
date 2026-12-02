@@ -74,3 +74,10 @@ O banco já manda o link (SMS); podemos mandar o `signature_link` também pelo n
   dele uma rota que repasse chamadas para correspondente.agil.com.br (e assinatura.agil.com.br) com
   o Bearer recebido. Se a Oracle também for bloqueada, a opção é rodar as chamadas no navegador do
   atendente (extensão/bookmarklet no portal logado) e mandar o resultado ao CRM.
+
+## Proxy Oracle pronto (02/12/2026)
+- `https://wpp.gmcredconsignado.com.br/agil/*` → `correspondente.agil.com.br/api/web-manager/*` (X-Api-Key do servidor; repassa Bearer). `/agil/state` OK (200).
+- `/agil-assinatura/*` → `assinatura.agil.com.br/api/*`.
+- Login pelo proxy SEM captcha: **422 "The captcha field is required."** → login automático não é possível.
+- Rotas de refresh testadas (me, shopkeeper/me, shopkeeper/refresh, refresh-token, auth/refresh, token/refresh, check, user): todas 404. Não achei renovação de token.
+- Caminho: pedir à Ágil API de correspondente / login sem captcha para o IP 164.152.249.236; até lá, "Conectar Ágil" manual (token 3h).
