@@ -36,3 +36,10 @@
 -- * motor_nasc_trg: a cada consulta do Motor grava em leads a maior margem CLT (V8/Unno/HUB)
 --   e marca dt_simulou quando há margem ou oferta (a ficha escondia a margem de lead do dia
 --   sem dt_simulou). Aplicado também nas últimas consultas de cada CPF.
+
+-- 02/12/2026 · Conectar Ágil (só admin)
+-- credito.jwt_exp(token) -> timestamptz: lê o "exp" do payload do JWT.
+-- painel_dados_api: 'agil_status' -> {conectado, expiraEm, atualizadoEm}; 'agil_token' {token} valida o JWT,
+-- recusa vencido e grava em credito.motor_tokens (nome 'agil', expira_em = exp do token, ~3h).
+-- Ambas exigem papel 'admin' (403 para os outros). Tela: src/telas/motor/ConectarAgil.tsx (favorito
+-- que lê o token do portal logado e abre /motor#agil=<token>; ou colar o Authorization na mão).

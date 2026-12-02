@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { dadosPost } from '@/api/aoVivo';
+import ConectarAgil from './ConectarAgil';
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Copy, ExternalLink, Loader2, RotateCcw, Send, Trophy, XCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { BANCOS, nomeBanco, rotuloBanco } from '@/util/bancos';
@@ -353,7 +354,10 @@ export default function Motor() {
   return (
     <div>
       <Titulo titulo="Motor de Crédito" sub="Cola o CPF: consulta CLT e FGTS na V8, Unno e HUB e mostra primeiro o que mais comissiona."
-        acoes={voltaId ? <Link className="bt" to={`/conversas?c=${voltaId}`}><ArrowLeft size={16} /> Voltar para a conversa{voltaCliente ? ` de ${voltaCliente.nome.split(' ')[0]}` : ''}</Link> : undefined}
+        acoes={(voltaId || ehAdmin) ? <div className="flex flex-wrap gap-2">
+          {ehAdmin && <ConectarAgil />}
+          {voltaId && <Link className="bt" to={`/conversas?c=${voltaId}`}><ArrowLeft size={16} /> Voltar para a conversa{voltaCliente ? ` de ${voltaCliente.nome.split(' ')[0]}` : ''}</Link>}
+        </div> : undefined}
 />
 
       <div className="cartao mb-5 p-4">
