@@ -81,3 +81,12 @@ O banco já manda o link (SMS); podemos mandar o `signature_link` também pelo n
 - Login pelo proxy SEM captcha: **422 "The captcha field is required."** → login automático não é possível.
 - Rotas de refresh testadas (me, shopkeeper/me, shopkeeper/refresh, refresh-token, auth/refresh, token/refresh, check, user): todas 404. Não achei renovação de token.
 - Caminho: pedir à Ágil API de correspondente / login sem captcha para o IP 164.152.249.236; até lá, "Conectar Ágil" manual (token 3h).
+
+## Plano login automático (02/12/2026)
+Turnstile é "managed": auto-passa para navegador real (tela mostrou "Sucesso!" sem clique).
+Solução no servidor Oracle (IP BR já confiável p/ Cloudflare): Playwright/Chromium abre /login,
+preenche 1872+user+senha, espera o Turnstile gerar o campo `captcha` (cf-turnstile-response),
+clica ENTRAR, captura access_token da resposta de /shopkeeper/login. Reexecuta a cada 2h30.
+Expor `GET /agil/token` (X-Api-Key) -> { access_token, exp } para o Motor consumir.
+Se headless puro falhar no Turnstile: headless=new + UA real, ou headful+xvfb, ou playwright-stealth.
+Motor: buscar token em /agil/token; chamadas via /agil/* (correspondente) e /agil-assinatura/* (assinatura).
