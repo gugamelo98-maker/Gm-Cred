@@ -95,10 +95,11 @@ function MeusLeads() {
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi rotulo="Liberados para você hoje" valor={num(liberados)} detalhe={falta ? `${num(falta)} para extrair` : undefined} />
         <Kpi rotulo="Extraídos hoje" valor={num(doDia.length)} />
-        <Kpi rotulo="Chamados" valor={num(chamados)} />
-        <Kpi rotulo="Falta chamar" valor={num(doDia.length - chamados)} destaque />
+        {frio && <Kpi rotulo="Chamados" valor={num(chamados)} />}
+        {frio && <Kpi rotulo="Falta chamar" valor={num(doDia.length - chamados)} destaque />}
       </div>
 
+      {!frio ? null : <>
       {!meuNumero && (
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
           As mensagens saem pelo seu número de WhatsApp. <Link to="/numeros" className="font-medium underline">Conecte o seu número</Link> para poder chamar os leads.
@@ -142,6 +143,7 @@ function MeusLeads() {
           ))}
         </ul>
       )}
+      </>}
     </div>
   );
 }
