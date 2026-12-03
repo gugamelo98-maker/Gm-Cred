@@ -43,8 +43,12 @@ export interface ResultadoHig {
   parcela: number | null;
   prazo: number | null;
   telefone_agil: string | null;
-  telefone_motor?: string | null;
   agil_consultado?: boolean;
+  nome_mae?: string | null;
+  nascimento?: string | null;
+  empresa?: string | null;
+  admissao?: string | null;
+  salario?: number | null;
   erro: string | null;
   melhor_clt: OfertaHig | null;
   melhor_fgts: OfertaHig | null;
@@ -56,8 +60,12 @@ export interface LeadLeilao {
   produto: 'CLT' | 'FGTS' | 'CLT + FGTS' | null;
   melhor_clt: OfertaHig | null;
   melhor_fgts: OfertaHig | null;
-  telefone_motor: string | null;
   agil_consultado: boolean | null;
+  nome_mae?: string | null;
+  nascimento?: string | null;
+  empresa?: string | null;
+  admissao?: string | null;
+  salario?: number | null;
   lote_id: string;
   data: string;
 }

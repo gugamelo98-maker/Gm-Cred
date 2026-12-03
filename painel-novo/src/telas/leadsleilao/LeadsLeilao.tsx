@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2, RefreshCw } from 'lucide-react';
 import { Etiqueta, Kpi, Titulo, Vazio } from '@/componentes/ui';
-import { brl, fmtCpf, fmtTel } from '@/util/formato';
+import { brl, fmtCpf } from '@/util/formato';
+import { Cadastro, tempoEmpresa } from '@/telas/higienizacaohub/Cadastro';
 import { hubHig, type LeadLeilao, type OfertaHig } from '@/api/higienizacaoHub';
 
 function Oferta({ o }: { o: OfertaHig | null }) {
@@ -24,9 +25,9 @@ const dataBr = (s: string) => {
 function exportarCsv(leads: LeadLeilao[]) {
   const cel = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const of = (o: OfertaHig | null) => o ? [o.banco, o.valor, o.parcela, o.prazo, o.comissao] : ['', '', '', '', ''];
-  const cab = ['CPF', 'Nome', 'Aprovado em', 'CLT banco', 'CLT valor', 'CLT parcela', 'CLT prazo', 'CLT comissão',
-    'FGTS banco', 'FGTS valor', 'FGTS parcela', 'FGTS prazo', 'FGTS comissão', 'Outro telefone', 'Lote', 'Data'];
-  const linhas = leads.map(l => [l.cpf, l.nome, l.produto, ...of(l.melhor_clt), ...of(l.melhor_fgts), l.telefone_motor, l.lote_id, dataBr(l.data)]);
+  const cab = ['CPF', 'Nome', 'Nascimento', 'Nome da mãe', 'Empresa', 'Admissão', 'Tempo de empresa', 'Aprovado em', 'CLT banco', 'CLT valor', 'CLT parcela', 'CLT prazo', 'CLT comissão',
+    'FGTS banco', 'FGTS valor', 'FGTS parcela', 'FGTS prazo', 'FGTS comissão', 'Lote', 'Data'];
+  const linhas = leads.map(l => [l.cpf, l.nome, l.nascimento, l.nome_mae, l.empresa, l.admissao, tempoEmpresa(l.admissao), l.produto, ...of(l.melhor_clt), ...of(l.melhor_fgts), l.lote_id, dataBr(l.data)]);
   const csv = '﻿' + [cab, ...linhas].map(r => r.map(cel).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
@@ -63,7 +64,7 @@ export default function LeadsLeilao() {
   const lista = leads ?? [];
   const nClt = lista.filter(l => l.melhor_clt).length;
   const nFgts = lista.filter(l => l.melhor_fgts).length;
-  const nOutro = lista.filter(l => l.telefone_motor).length;
+  const nMae = lista.filter(l => l.nome_mae).length;
 
   return (
     <div>
@@ -86,7 +87,7 @@ export default function LeadsLeilao() {
         <Kpi rotulo="Leads salvos" valor={lista.length} destaque />
         <Kpi rotulo="Com CLT" valor={nClt} />
         <Kpi rotulo="Com FGTS" valor={nFgts} />
-        <Kpi rotulo="Com telefone de outra fonte" valor={nOutro} />
+        <Kpi rotulo="Com cadastro completo" valor={nMae} detalhe="nome da mãe e nascimento" />
       </div>
 
       {leads === null ? (
@@ -100,11 +101,10 @@ export default function LeadsLeilao() {
               <thead>
                 <tr className="border-b border-borda bg-fundo text-xs font-medium text-apagado">
                   <th className="px-4 py-2 text-left">CPF</th>
-                  <th className="px-4 py-2 text-left">Nome</th>
+                  <th className="px-4 py-2 text-left">Cliente</th>
                   <th className="px-4 py-2 text-left">Aprovado em</th>
                   <th className="px-4 py-2 text-left">Melhor CLT</th>
                   <th className="px-4 py-2 text-left">Melhor FGTS</th>
-                  <th className="px-4 py-2 text-left">Outro telefone (não Ágil)</th>
                   <th className="px-4 py-2 text-left">Data</th>
                 </tr>
               </thead>
@@ -112,7 +112,7 @@ export default function LeadsLeilao() {
                 {lista.map(l => (
                   <tr key={l.cpf} className="border-b border-borda/50 last:border-0 hover:bg-fundo/50">
                     <td className="px-4 py-2 font-mono text-xs text-apagado">{fmtCpf(l.cpf)}</td>
-                    <td className="px-4 py-2">{l.nome ?? '—'}</td>
+                    <td className="px-4 py-2"><Cadastro d={l} /></td>
                     <td className="px-4 py-2">
                       <span className="flex gap-1">
                         {l.melhor_clt && <Etiqueta cor="azul">CLT</Etiqueta>}
@@ -121,7 +121,6 @@ export default function LeadsLeilao() {
                     </td>
                     <td className="px-4 py-2"><Oferta o={l.melhor_clt} /></td>
                     <td className="px-4 py-2"><Oferta o={l.melhor_fgts} /></td>
-                    <td className="px-4 py-2 font-mono text-xs">{l.telefone_motor ? fmtTel(l.telefone_motor) : <span className="text-apagado">—</span>}</td>
                     <td className="px-4 py-2 text-xs text-apagado">{dataBr(l.data)}</td>
                   </tr>
                 ))}
