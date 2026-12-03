@@ -60,11 +60,11 @@ export default function HigienizacaoHub() {
     setStatus(null);
     try {
       const ext = await hubHig.extrair(LOTE_HUB);
-      if (!ext.success || !ext.leads.length) throw new Error(ext.error ?? 'Nenhum lead retornou do Hub');
+      if (!ext || !ext.success || !ext.leads?.length) throw new Error(ext?.error ?? 'Nenhum lead retornou do Hub');
 
       const cpfs = ext.leads.map(l => l.cpf.replace(/\D/g, ''));
       const fila = await hubHig.criarFila(cpfs);
-      if (!fila.ok) throw new Error(fila.erro ?? 'Falha ao criar fila');
+      if (!fila || !fila.ok) throw new Error(fila?.erro ?? 'Falha ao criar fila no n8n');
 
       setLote(fila.lote);
       try { localStorage.setItem('gm_hub_lote', fila.lote); } catch { /* ignora */ }
