@@ -6,7 +6,8 @@ import { Cadastro } from './Cadastro';
 import { hubHig, type OfertaHig, type ResultadoHig, type StatusFila } from '@/api/higienizacaoHub';
 
 const LOTE_HUB = 100;
-const POLL_MS = 5000;
+// atualiza a cada 1 minuto (o processamento no n8n também anda de minuto em minuto)
+const POLL_MS = 60000;
 const CHAVE_LOTE = 'gm_hub_lote';
 
 type Fase = 'carregando' | 'idle' | 'extraindo' | 'higienizando' | 'concluido' | 'pausado' | 'encerrado';
@@ -45,6 +46,21 @@ export default function HigienizacaoHub() {
   const [erro, setErro]     = useState<string | null>(null);
   const [lote, setLote]     = useState<string | null>(null);
   const timerRef            = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idRef               = useRef<string | null>(null);
+
+  // ao voltar para a aba com a higienização rodando, atualiza na hora
+  useEffect(() => {
+    const ver = () => {
+      if (!document.hidden && timerRef.current && idRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+        void poll(idRef.current);
+      }
+    };
+    document.addEventListener('visibilitychange', ver);
+    return () => document.removeEventListener('visibilitychange', ver);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const vivoRef             = useRef(true);
 
   // sem lote salvo, o n8n devolve o último lote do banco: sair da aba não perde nada
@@ -78,12 +94,15 @@ export default function HigienizacaoHub() {
   }
 
   function agendar(id: string) {
+    idRef.current = id;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => poll(id), POLL_MS);
   }
 
   async function poll(id: string) {
     if (!vivoRef.current) return;
+    // aba escondida: não consulta o n8n; volta a consultar quando a aba aparecer
+    if (typeof document !== 'undefined' && document.hidden) { agendar(id); return; }
     try {
       const s = await hubHig.status(id);
       if (!vivoRef.current) return;
