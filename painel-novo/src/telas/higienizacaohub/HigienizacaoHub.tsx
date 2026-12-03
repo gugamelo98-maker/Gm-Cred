@@ -1,61 +1,97 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle, Loader2, Pause, Play, Square, Zap } from 'lucide-react';
+import { CheckCircle, Loader2, Pause, Play, Square, Zap } from 'lucide-react';
 import { Etiqueta, Kpi, Titulo } from '@/componentes/ui';
 import { brl, fmtCpf, fmtTel } from '@/util/formato';
-import { hubHig, type StatusFila } from '@/api/higienizacaoHub';
+import { hubHig, type OfertaHig, type ResultadoHig, type StatusFila } from '@/api/higienizacaoHub';
 
 const LOTE_HUB = 100;
 const POLL_MS = 8000;
+const CHAVE_LOTE = 'gm_hub_lote';
 
-type Fase = 'idle' | 'extraindo' | 'higienizando' | 'concluido' | 'pausado' | 'encerrado';
+type Fase = 'carregando' | 'idle' | 'extraindo' | 'higienizando' | 'concluido' | 'pausado' | 'encerrado';
+
+const espera = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+function Produto({ r }: { r: ResultadoHig }) {
+  return (
+    <span className="flex gap-1">
+      {r.melhor_clt && <Etiqueta cor="azul">CLT</Etiqueta>}
+      {r.melhor_fgts && <Etiqueta cor="roxo">FGTS</Etiqueta>}
+    </span>
+  );
+}
+
+function Oferta({ o }: { o: OfertaHig | null }) {
+  if (!o) return <span className="text-apagado">—</span>;
+  return (
+    <div className="leading-tight">
+      <div className="font-medium text-green-600 dark:text-green-400">{o.valor ? brl(o.valor) : '—'}</div>
+      <div className="text-xs text-apagado">
+        {o.banco}{o.parcela ? ` · ${brl(o.parcela)}` : ''}{o.prazo ? ` · ${o.prazo}x` : ''}{o.comissao ? ` · com. ${brl(o.comissao)}` : ''}
+      </div>
+    </div>
+  );
+}
+
+function faseDe(s: StatusFila): Fase {
+  if (s.estado === 'rodando') return 'higienizando';
+  return s.estado;
+}
 
 export default function HigienizacaoHub() {
-  const [fase, setFase]       = useState<Fase>('idle');
-  const [status, setStatus]   = useState<StatusFila | null>(null);
-  const [erro, setErro]       = useState<string | null>(null);
-  const [tokenExp, setTokenExp] = useState(false);
-  const [lote, setLote]       = useState<string | null>(null);
-  const timerRef              = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [fase, setFase]     = useState<Fase>('carregando');
+  const [status, setStatus] = useState<StatusFila | null>(null);
+  const [erro, setErro]     = useState<string | null>(null);
+  const [lote, setLote]     = useState<string | null>(null);
+  const timerRef            = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const vivoRef             = useRef(true);
 
-  // retoma lote em andamento ao montar
+  // sem lote salvo, o n8n devolve o último lote do banco: sair da aba não perde nada
   useEffect(() => {
-    const loteSalvo = (() => { try { return localStorage.getItem('gm_hub_lote') || ''; } catch { return ''; } })();
-    if (!loteSalvo) return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-    hubHig.status(loteSalvo).then(s => {
-      if (!s) return;
-      setLote(s.lote);
-      setStatus(s);
-      if (s.estado === 'rodando') { setFase('higienizando'); agendar(s.lote); }
-      else if (s.estado === 'pausado') setFase('pausado');
-      else if (s.estado === 'concluido' || s.estado === 'encerrado') setFase(s.estado);
-    }).catch(() => {});
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    vivoRef.current = true;
+    const salvo = (() => { try { return localStorage.getItem(CHAVE_LOTE) || undefined; } catch { return undefined; } })();
+    (async () => {
+      for (let i = 0; i < 4 && vivoRef.current; i++) {
+        try {
+          const s = await hubHig.status(salvo);
+          if (!vivoRef.current) return;
+          if (!s) { setFase('idle'); return; }
+          aplicar(s);
+          return;
+        } catch {
+          await espera(3000);
+        }
+      }
+      if (vivoRef.current) { setFase('idle'); setErro('Não consegui carregar a última higienização. Atualize a página.'); }
+    })();
+    return () => { vivoRef.current = false; if (timerRef.current) clearTimeout(timerRef.current); };
   }, []);
 
+  function aplicar(s: StatusFila) {
+    setLote(s.lote);
+    setStatus(s);
+    try { localStorage.setItem(CHAVE_LOTE, s.lote); } catch { /* ignora */ }
+    const f = faseDe(s);
+    setFase(f);
+    if (f === 'higienizando') agendar(s.lote);
+  }
+
   function agendar(id: string) {
+    if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => poll(id), POLL_MS);
   }
 
   async function poll(id: string) {
+    if (!vivoRef.current) return;
     try {
       const s = await hubHig.status(id);
-      if (!s) return;
-      setStatus(s);
-      if (s.token_agil_expirado) setTokenExp(true);
-      if (s.estado === 'rodando') {
-        setFase('higienizando');
-        agendar(id);
-      } else if (s.estado === 'pausado') {
-        setFase('pausado');
-      } else {
-        setFase(s.estado as Fase);
-      }
+      if (!vivoRef.current) return;
+      if (s) aplicar(s); else agendar(id);
     } catch { agendar(id); }
   }
 
   async function iniciar() {
     setErro(null);
-    setTokenExp(false);
     setFase('extraindo');
     setStatus(null);
     try {
@@ -67,7 +103,7 @@ export default function HigienizacaoHub() {
       if (!fila || !fila.ok) throw new Error(fila?.erro ?? 'Falha ao criar fila no n8n');
 
       setLote(fila.lote);
-      try { localStorage.setItem('gm_hub_lote', fila.lote); } catch { /* ignora */ }
+      try { localStorage.setItem(CHAVE_LOTE, fila.lote); } catch { /* ignora */ }
       setFase('higienizando');
       agendar(fila.lote);
     } catch (e) {
@@ -86,7 +122,6 @@ export default function HigienizacaoHub() {
 
   async function retomar() {
     if (!lote) return;
-    setTokenExp(false);
     const s = await hubHig.retomar(lote).catch(() => null);
     if (s) setStatus(s);
     setFase('higienizando');
@@ -108,16 +143,20 @@ export default function HigienizacaoHub() {
   const proc    = status?.processados ?? 0;
   const total   = status?.total ?? 0;
   const semTel  = status?.sem_telefone ?? 0;
+  const aguard  = status?.aguardando ?? 0;
   const pct     = total ? Math.round((proc / total) * 100) : 0;
 
   const comMargem  = status?.resultados.filter(r => r.status === 'com_margem') ?? [];
-  const semContato = status?.resultados.filter(r => r.status === 'com_margem' && !r.telefone_agil) ?? [];
+  const comContato = comMargem.filter(r => r.telefone_agil);
+  const semContato = comMargem.filter(r => !r.telefone_agil);
+  const nClt  = comMargem.filter(r => r.melhor_clt).length;
+  const nFgts = comMargem.filter(r => r.melhor_fgts).length;
 
   return (
     <div>
       <Titulo
         titulo="Higienização Hub"
-        sub={`Extrai ${LOTE_HUB} leads do Hub Crédito, higieniza no Motor e busca telefone no Ágil`}
+        sub={`Extrai ${LOTE_HUB} leads do Hub Crédito e passa cada CPF no Motor de Crédito (CLT e FGTS em Ágil, V8, Unno e HUB)`}
         acoes={
           fase === 'idle' || fase === 'concluido' || fase === 'encerrado' ? (
             <button className="bt bt-pri flex items-center gap-2" onClick={iniciar}>
@@ -137,137 +176,119 @@ export default function HigienizacaoHub() {
         }
       />
 
-      {/* Token Ágil expirado */}
-      {tokenExp && (
-        <div className="mb-4 flex items-start gap-3 rounded-lg border border-amber-300/40 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="text-sm text-amber-800 dark:text-amber-200">
-            <span className="font-semibold">Token do Ágil expirou.</span> A higienização está pausada.{' '}
-            Reconecte o Ágil (botão no canto inferior esquerdo) e clique em <strong>Retomar</strong>.
-          </div>
-        </div>
-      )}
-
-      {/* Erro */}
       {erro && (
         <div className="mb-4 rounded-lg border border-red-300/40 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           {erro}
         </div>
       )}
 
-      {/* KPIs */}
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Kpi rotulo="Processados" valor={proc} detalhe={total ? `de ${total}` : '—'} />
-        <Kpi rotulo="Com margem" valor={com} detalhe={proc ? `${Math.round((com / proc) * 100)}% aprovação` : '—'} destaque />
-        <Kpi rotulo="Sem telefone" valor={semTel} detalhe="vai para Leads sem contato" />
-        <Kpi rotulo="Progresso" valor={`${pct}%`} detalhe={
-          fase === 'higienizando' ? 'em andamento' :
-          fase === 'pausado'      ? 'pausado' :
-          fase === 'concluido'    ? 'concluído' :
-          fase === 'encerrado'    ? 'encerrado' : '—'
-        } />
-      </div>
-
-      {/* Barra de progresso */}
-      {ativo || fase === 'concluido' || fase === 'encerrado' ? (
-        <div className="mb-5">
-          <div className="mb-1 flex items-center justify-between text-xs text-apagado">
-            <span>
-              {rodando && <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Higienizando…</span>}
-              {fase === 'pausado'   && 'Pausado'}
-              {fase === 'concluido' && <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><CheckCircle size={11} /> Concluído</span>}
-              {fase === 'encerrado' && 'Encerrado'}
-            </span>
-            <span>{proc}/{total} CPFs</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-fundo">
-            <div
-              className="h-full rounded-full bg-marca transition-all duration-500"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+      {fase === 'carregando' ? (
+        <div className="cartao flex items-center justify-center gap-2 py-12 text-sm text-apagado">
+          <Loader2 size={16} className="animate-spin" /> Carregando a última higienização…
         </div>
-      ) : null}
-
-      {/* Tabela com margem + telefone */}
-      {comMargem.length > 0 && (
-        <div className="cartao mb-5 overflow-hidden">
-          <div className="border-b border-borda px-4 py-3 font-medium">Com margem ({comMargem.length})</div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-borda bg-fundo text-xs font-medium text-apagado">
-                  <th className="px-4 py-2 text-left">CPF</th>
-                  <th className="px-4 py-2 text-left">Nome</th>
-                  <th className="px-4 py-2 text-left">Banco</th>
-                  <th className="px-4 py-2 text-right">Valor</th>
-                  <th className="px-4 py-2 text-right">Parcela</th>
-                  <th className="px-4 py-2 text-right">Comissão</th>
-                  <th className="px-4 py-2 text-left">Telefone</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comMargem.map(r => (
-                  <tr key={r.cpf} className="border-b border-borda/50 last:border-0 hover:bg-fundo/50">
-                    <td className="px-4 py-2 font-mono text-xs text-apagado">{fmtCpf(r.cpf)}</td>
-                    <td className="px-4 py-2">{r.nome ?? '—'}</td>
-                    <td className="px-4 py-2">{r.banco_escolhido ?? '—'}</td>
-                    <td className="px-4 py-2 text-right font-medium text-green-600 dark:text-green-400">{r.valor_liberado ? brl(r.valor_liberado) : '—'}</td>
-                    <td className="px-4 py-2 text-right">{r.parcela ? brl(r.parcela) : '—'}</td>
-                    <td className="px-4 py-2 text-right">{r.comissao ? brl(r.comissao) : '—'}</td>
-                    <td className="px-4 py-2">
-                      {r.telefone_agil
-                        ? <span className="text-green-600 dark:text-green-400">{fmtTel(r.telefone_agil)}</span>
-                        : <Etiqueta cor="cinza">sem contato</Etiqueta>
-                      }
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      ) : (
+        <>
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <Kpi rotulo="Processados" valor={proc} detalhe={total ? `de ${total}` : '—'} />
+            <Kpi rotulo="Com margem" valor={com} detalhe={com ? `${nClt} CLT · ${nFgts} FGTS` : '—'} destaque />
+            <Kpi rotulo="Aguardando bancos" valor={aguard} detalhe="FGTS/CLT ainda respondendo" />
+            <Kpi rotulo="Sem telefone" valor={semTel} detalhe="vai para Leads sem contato" />
+            <Kpi rotulo="Progresso" valor={`${pct}%`} detalhe={
+              fase === 'higienizando' ? 'em andamento' :
+              fase === 'pausado'      ? 'pausado' :
+              fase === 'concluido'    ? 'concluído' :
+              fase === 'encerrado'    ? 'encerrado' : '—'
+            } />
           </div>
-        </div>
-      )}
 
-      {/* Leads sem contato */}
-      {semContato.length > 0 && (
-        <div className="cartao overflow-hidden">
-          <div className="border-b border-borda px-4 py-3 font-medium text-apagado">
-            Leads sem contato ({semContato.length}) — com margem mas sem telefone no Ágil
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-borda bg-fundo text-xs font-medium text-apagado">
-                  <th className="px-4 py-2 text-left">CPF</th>
-                  <th className="px-4 py-2 text-left">Nome</th>
-                  <th className="px-4 py-2 text-left">Banco</th>
-                  <th className="px-4 py-2 text-right">Valor</th>
-                  <th className="px-4 py-2 text-right">Comissão</th>
-                </tr>
-              </thead>
-              <tbody>
-                {semContato.map(r => (
-                  <tr key={r.cpf} className="border-b border-borda/50 last:border-0 hover:bg-fundo/50">
-                    <td className="px-4 py-2 font-mono text-xs text-apagado">{fmtCpf(r.cpf)}</td>
-                    <td className="px-4 py-2">{r.nome ?? '—'}</td>
-                    <td className="px-4 py-2">{r.banco_escolhido ?? '—'}</td>
-                    <td className="px-4 py-2 text-right font-medium text-green-600 dark:text-green-400">{r.valor_liberado ? brl(r.valor_liberado) : '—'}</td>
-                    <td className="px-4 py-2 text-right">{r.comissao ? brl(r.comissao) : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+          {ativo || fase === 'concluido' || fase === 'encerrado' ? (
+            <div className="mb-5">
+              <div className="mb-1 flex items-center justify-between text-xs text-apagado">
+                <span>
+                  {rodando && <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Higienizando no Motor…</span>}
+                  {fase === 'pausado'   && 'Pausado'}
+                  {fase === 'concluido' && <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><CheckCircle size={11} /> Concluído</span>}
+                  {fase === 'encerrado' && 'Encerrado'}
+                </span>
+                <span>{proc}/{total} CPFs</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-fundo">
+                <div className="h-full rounded-full bg-marca transition-all duration-500" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          ) : null}
 
-      {/* Estado vazio */}
-      {fase === 'idle' && !status && (
-        <div className="cartao py-12 text-center text-apagado">
-          <Zap size={32} className="mx-auto mb-3 opacity-30" />
-          <p className="text-sm">Clique em <strong>Iniciar higienização</strong> para extrair {LOTE_HUB} leads do Hub e higienizar.</p>
-        </div>
+          {comContato.length > 0 && (
+            <div className="cartao mb-5 overflow-hidden">
+              <div className="border-b border-borda px-4 py-3 font-medium">Com margem e telefone ({comContato.length})</div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-borda bg-fundo text-xs font-medium text-apagado">
+                      <th className="px-4 py-2 text-left">CPF</th>
+                      <th className="px-4 py-2 text-left">Nome</th>
+                      <th className="px-4 py-2 text-left">Aprovado em</th>
+                      <th className="px-4 py-2 text-left">Melhor CLT</th>
+                      <th className="px-4 py-2 text-left">Melhor FGTS</th>
+                      <th className="px-4 py-2 text-left">Telefone</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comContato.map(r => (
+                      <tr key={r.cpf} className="border-b border-borda/50 last:border-0 hover:bg-fundo/50">
+                        <td className="px-4 py-2 font-mono text-xs text-apagado">{fmtCpf(r.cpf)}</td>
+                        <td className="px-4 py-2">{r.nome ?? '—'}</td>
+                        <td className="px-4 py-2"><Produto r={r} /></td>
+                        <td className="px-4 py-2"><Oferta o={r.melhor_clt} /></td>
+                        <td className="px-4 py-2"><Oferta o={r.melhor_fgts} /></td>
+                        <td className="px-4 py-2 text-green-600 dark:text-green-400">{fmtTel(r.telefone_agil!)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {semContato.length > 0 && (
+            <div className="cartao overflow-hidden">
+              <div className="border-b border-borda px-4 py-3 font-medium text-apagado">
+                Leads sem contato ({semContato.length}): com margem, mas sem telefone
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-borda bg-fundo text-xs font-medium text-apagado">
+                      <th className="px-4 py-2 text-left">CPF</th>
+                      <th className="px-4 py-2 text-left">Nome</th>
+                      <th className="px-4 py-2 text-left">Aprovado em</th>
+                      <th className="px-4 py-2 text-left">Melhor CLT</th>
+                      <th className="px-4 py-2 text-left">Melhor FGTS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {semContato.map(r => (
+                      <tr key={r.cpf} className="border-b border-borda/50 last:border-0 hover:bg-fundo/50">
+                        <td className="px-4 py-2 font-mono text-xs text-apagado">{fmtCpf(r.cpf)}</td>
+                        <td className="px-4 py-2">{r.nome ?? '—'}</td>
+                        <td className="px-4 py-2"><Produto r={r} /></td>
+                        <td className="px-4 py-2"><Oferta o={r.melhor_clt} /></td>
+                        <td className="px-4 py-2"><Oferta o={r.melhor_fgts} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {fase === 'idle' && !status && (
+            <div className="cartao py-12 text-center text-apagado">
+              <Zap size={32} className="mx-auto mb-3 opacity-30" />
+              <p className="text-sm">Clique em <strong>Iniciar higienização</strong> para extrair {LOTE_HUB} leads do Hub e passar no Motor.</p>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

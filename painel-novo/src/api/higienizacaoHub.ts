@@ -23,17 +23,29 @@ export interface LeadHub {
   hubExpiracao: string;
 }
 
+export interface OfertaHig {
+  banco: string;
+  parte: string;
+  valor: number | null;
+  parcela: number | null;
+  prazo: number | null;
+  comissao: number | null;
+}
+
 export interface ResultadoHig {
   cpf: string;
   nome: string | null;
-  status: 'com_margem' | 'sem_margem' | 'sem_cadastro' | 'erro';
+  status: 'com_margem' | 'sem_margem' | 'sem_cadastro' | 'erro' | 'aguardando';
   banco_escolhido: string | null;
+  produto: 'CLT' | 'FGTS' | 'CLT + FGTS' | null;
   comissao: number | null;
   valor_liberado: number | null;
   parcela: number | null;
   prazo: number | null;
   telefone_agil: string | null;
   erro: string | null;
+  melhor_clt: OfertaHig | null;
+  melhor_fgts: OfertaHig | null;
 }
 
 export interface StatusFila {
@@ -44,6 +56,7 @@ export interface StatusFila {
   com_margem: number;
   sem_telefone: number;
   na_fila: number;
+  aguardando?: number;
   resultados: ResultadoHig[];
   token_agil_expirado?: boolean;
 }
