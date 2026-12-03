@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2, RefreshCw } from 'lucide-react';
 import { Etiqueta, Kpi, Titulo, Vazio } from '@/componentes/ui';
-import { brl, fmtCpf } from '@/util/formato';
+import { brl, fmtCpf, fmtTel } from '@/util/formato';
 import { Cadastro, tempoEmpresa } from '@/telas/higienizacaohub/Cadastro';
 import { hubHig, type LeadLeilao, type OfertaHig } from '@/api/higienizacaoHub';
 
@@ -22,22 +22,43 @@ const dataBr = (s: string) => {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 };
 
-function exportarCsv(leads: LeadLeilao[]) {
+function exportarCsv(leads: LeadLeilao[], comTel: boolean, arquivo: string) {
   const cel = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const of = (o: OfertaHig | null) => o ? [o.banco, o.valor, o.parcela, o.prazo, o.comissao] : ['', '', '', '', ''];
-  const cab = ['CPF', 'Nome', 'Nascimento', 'Nome da mãe', 'Empresa', 'Admissão', 'Tempo de empresa', 'Aprovado em', 'CLT banco', 'CLT valor', 'CLT parcela', 'CLT prazo', 'CLT comissão',
+  const cab = ['CPF', ...(comTel ? ['Telefone (Ágil)'] : []), 'Nome', 'Nascimento', 'Nome da mãe', 'Empresa', 'Admissão', 'Tempo de empresa', 'Aprovado em', 'CLT banco', 'CLT valor', 'CLT parcela', 'CLT prazo', 'CLT comissão',
     'FGTS banco', 'FGTS valor', 'FGTS parcela', 'FGTS prazo', 'FGTS comissão', 'Lote', 'Data'];
-  const linhas = leads.map(l => [l.cpf, l.nome, l.nascimento, l.nome_mae, l.empresa, l.admissao, tempoEmpresa(l.admissao), l.produto, ...of(l.melhor_clt), ...of(l.melhor_fgts), l.lote_id, dataBr(l.data)]);
+  const linhas = leads.map(l => [l.cpf, ...(comTel ? [l.telefone_agil ? fmtTel(l.telefone_agil) : ''] : []), l.nome, l.nascimento, l.nome_mae, l.empresa, l.admissao, tempoEmpresa(l.admissao), l.produto, ...of(l.melhor_clt), ...of(l.melhor_fgts), l.lote_id, dataBr(l.data)]);
   const csv = '﻿' + [cab, ...linhas].map(r => r.map(cel).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `leads-saldo-leilao-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `${arquivo}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-export default function LeadsLeilao() {
+type Tipo = 'sem_telefone' | 'com_telefone';
+const TEXTO: Record<Tipo, { titulo: string; sub: string; vazio: string; arquivo: string }> = {
+  sem_telefone: {
+    titulo: 'Leads saldo sem telefone',
+    sub: 'Aprovaram no Motor (CLT ou FGTS), mas a Ágil não tem telefone. De todos os lotes da Higienização Hub.',
+    vazio: 'Nenhum lead com saldo sem telefone por enquanto.',
+    arquivo: 'leads-saldo-sem-telefone',
+  },
+  com_telefone: {
+    titulo: 'Leads leilão com saldo',
+    sub: 'Aprovaram no Motor (CLT ou FGTS) e têm telefone da Ágil. De todos os lotes da Higienização Hub.',
+    vazio: 'Nenhum lead com saldo e telefone da Ágil por enquanto.',
+    arquivo: 'leads-leilao-com-saldo',
+  },
+};
+
+export function LeadsSemTelefone() { return <ListaLeads tipo="sem_telefone" />; }
+export default function LeadsLeilao() { return <ListaLeads tipo="com_telefone" />; }
+
+function ListaLeads({ tipo }: { tipo: Tipo }) {
+  const t = TEXTO[tipo];
+  const comTel = tipo === 'com_telefone';
   const [leads, setLeads] = useState<LeadLeilao[] | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState('');
@@ -48,7 +69,9 @@ export default function LeadsLeilao() {
     for (let i = 0; i < 4; i++) {
       try {
         const r = await hubHig.leilao();
-        setLeads(r?.leads ?? []);
+        // separação rígida: cada aba só recebe a sua lista
+        const l = (comTel ? r?.com_telefone : r?.sem_telefone) ?? [];
+        setLeads(comTel ? l.filter(x => !!x.telefone_agil) : l.filter(x => !x.telefone_agil && x.agil_consultado));
         setCarregando(false);
         return;
       } catch {
@@ -57,7 +80,7 @@ export default function LeadsLeilao() {
     }
     setErro('Não foi possível carregar agora. O n8n está ocupado; tente de novo em instantes.');
     setCarregando(false);
-  }, []);
+  }, [comTel]);
 
   useEffect(() => { void carregar(); }, [carregar]);
 
@@ -69,13 +92,13 @@ export default function LeadsLeilao() {
   return (
     <div>
       <Titulo
-        titulo="Leads com saldo leilão"
-        sub="Leads que aprovaram no Motor (CLT ou FGTS) mas não têm telefone na Ágil. Ficam salvos aqui, de todos os lotes da Higienização Hub."
+        titulo={t.titulo}
+        sub={t.sub}
         acoes={<>
           <button className="bt flex items-center gap-2" onClick={() => void carregar()} disabled={carregando}>
             {carregando ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Atualizar
           </button>
-          <button className="bt bt-pri flex items-center gap-2" onClick={() => exportarCsv(lista)} disabled={!lista.length}>
+          <button className="bt bt-pri flex items-center gap-2" onClick={() => exportarCsv(lista, comTel, t.arquivo)} disabled={!lista.length}>
             <Download size={16} /> Exportar CSV
           </button>
         </>}
@@ -93,7 +116,7 @@ export default function LeadsLeilao() {
       {leads === null ? (
         <div className="flex h-40 items-center justify-center text-sm text-apagado"><Loader2 size={18} className="mr-2 animate-spin" /> Carregando…</div>
       ) : !lista.length ? (
-        <Vazio>Nenhum lead com saldo sem telefone da Ágil por enquanto. Eles aparecem aqui quando a higienização termina de processar cada CPF.</Vazio>
+        <Vazio>{t.vazio} Eles aparecem aqui quando a higienização termina cada CPF.</Vazio>
       ) : (
         <div className="cartao overflow-hidden">
           <div className="overflow-x-auto">
@@ -101,6 +124,7 @@ export default function LeadsLeilao() {
               <thead>
                 <tr className="border-b border-borda bg-fundo text-xs font-medium text-apagado">
                   <th className="px-4 py-2 text-left">CPF</th>
+                  {comTel && <th className="px-4 py-2 text-left">Telefone (Ágil)</th>}
                   <th className="px-4 py-2 text-left">Cliente</th>
                   <th className="px-4 py-2 text-left">Aprovado em</th>
                   <th className="px-4 py-2 text-left">Melhor CLT</th>
@@ -112,6 +136,7 @@ export default function LeadsLeilao() {
                 {lista.map(l => (
                   <tr key={l.cpf} className="border-b border-borda/50 last:border-0 hover:bg-fundo/50">
                     <td className="px-4 py-2 font-mono text-xs text-apagado">{fmtCpf(l.cpf)}</td>
+                    {comTel && <td className="px-4 py-2 font-mono text-xs text-green-600 dark:text-green-400">{l.telefone_agil ? fmtTel(l.telefone_agil) : '—'}</td>}
                     <td className="px-4 py-2"><Cadastro d={l} /></td>
                     <td className="px-4 py-2">
                       <span className="flex gap-1">

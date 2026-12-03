@@ -143,7 +143,6 @@ export default function HigienizacaoHub() {
   const com     = status?.com_margem ?? 0;
   const proc    = status?.processados ?? 0;
   const total   = status?.total ?? 0;
-  const semTel  = status?.sem_telefone ?? 0;
   const aguard  = status?.aguardando ?? 0;
   const fila    = status?.na_fila ?? 0;
   const consult = proc + aguard;
@@ -152,7 +151,11 @@ export default function HigienizacaoHub() {
 
   const comMargem  = status?.resultados.filter(r => r.status === 'com_margem') ?? [];
   const comContato = comMargem.filter(r => r.telefone_agil);
-  const semContato = comMargem.filter(r => !r.telefone_agil);
+  // separação rígida: só entra em "sem contato" quem a Ágil JÁ respondeu que não tem telefone.
+  // Quem ainda está consultando a Ágil não entra em nenhuma das duas listas.
+  const semContato = comMargem.filter(r => !r.telefone_agil && r.agil_consultado);
+  const consultandoAgil = comMargem.filter(r => !r.telefone_agil && !r.agil_consultado);
+  const semTel = semContato.length;
   const nClt  = comMargem.filter(r => r.melhor_clt).length;
   const nFgts = comMargem.filter(r => r.melhor_fgts).length;
 
@@ -202,7 +205,7 @@ export default function HigienizacaoHub() {
               fase === 'concluido'    ? 'concluído' :
               fase === 'encerrado'    ? 'encerrado' : '—'
             } />
-            <Kpi rotulo="Sem telefone" valor={semTel} detalhe="vai para Leads sem contato" />
+            <Kpi rotulo="Sem telefone na Ágil" valor={semTel} detalhe={consultandoAgil.length ? `+${consultandoAgil.length} consultando a Ágil` : 'vai para Leads saldo sem telefone'} />
           </div>
 
           {ativo || fase === 'concluido' || fase === 'encerrado' ? (
@@ -223,9 +226,16 @@ export default function HigienizacaoHub() {
             </div>
           ) : null}
 
+          {consultandoAgil.length > 0 && (
+            <div className="mb-5 flex items-center gap-2 rounded-lg border border-borda bg-cartao px-4 py-2 text-sm text-apagado">
+              <Loader2 size={14} className="animate-spin" />
+              {consultandoAgil.length} aprovado{consultandoAgil.length > 1 ? 's' : ''} aguardando a Ágil responder o telefone. Só entra{consultandoAgil.length > 1 ? 'm' : ''} em uma das listas depois da resposta.
+            </div>
+          )}
+
           {comContato.length > 0 && (
             <div className="cartao mb-5 overflow-hidden">
-              <div className="border-b border-borda px-4 py-3 font-medium">Com margem e telefone ({comContato.length})</div>
+              <div className="border-b border-borda px-4 py-3 font-medium">Com margem e telefone da Ágil ({comContato.length}).{' '}<a href="/leads-leilao" className="text-sm font-normal text-marca hover:underline">Ficam salvos em Leads leilão com saldo</a></div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -259,7 +269,7 @@ export default function HigienizacaoHub() {
             <div className="cartao overflow-hidden">
               <div className="border-b border-borda px-4 py-3 font-medium text-apagado">
                 Leads sem contato ({semContato.length}): com margem, mas a Ágil não tem telefone.{' '}
-                <a href="/leads-leilao" className="text-marca hover:underline">Ficam salvos em Leads com saldo leilão</a>
+                <a href="/leads-sem-telefone" className="text-marca hover:underline">Ficam salvos em Leads saldo sem telefone</a>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">

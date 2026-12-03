@@ -61,6 +61,7 @@ export interface LeadLeilao {
   melhor_clt: OfertaHig | null;
   melhor_fgts: OfertaHig | null;
   agil_consultado: boolean | null;
+  telefone_agil: string | null;
   nome_mae?: string | null;
   nascimento?: string | null;
   empresa?: string | null;
@@ -105,7 +106,7 @@ export const hubHig = {
     post<StatusFila>(WH_FILA, { acao: 'encerrar', lote }),
 
   leilao: () =>
-    post<{ ok: boolean; leads: LeadLeilao[] } | null>(WH_FILA, { acao: 'leilao' }),
+    post<{ ok: boolean; sem_telefone: LeadLeilao[]; com_telefone: LeadLeilao[] } | null>(WH_FILA, { acao: 'leilao' }),
 
   buscarTelefoneAgil: async (cpf: string, token: string): Promise<string | null> => {
     try {
