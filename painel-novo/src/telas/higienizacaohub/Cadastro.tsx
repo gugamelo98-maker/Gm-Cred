@@ -6,11 +6,6 @@ export interface DadosCadastro {
   admissao?: string | null;
 }
 
-const dataBr = (s?: string | null) => {
-  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
-};
-
 /** tempo desde a admissão, ex.: "2 anos e 3 meses" */
 export function tempoEmpresa(admissao?: string | null): string | null {
   const m = String(admissao || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -26,19 +21,7 @@ export function tempoEmpresa(admissao?: string | null): string | null {
   return [pa, pm].filter(Boolean).join(' e ') || 'menos de 1 mês';
 }
 
-/** célula com o cadastro do cliente: nome completo, nascimento, mãe, empresa e tempo de empresa */
+/** célula do cliente na tabela: só o nome (os dados pessoais ficam salvos, mas não aparecem na tela) */
 export function Cadastro({ d }: { d: DadosCadastro }) {
-  const nasc = dataBr(d.nascimento);
-  const tempo = tempoEmpresa(d.admissao);
-  return (
-    <div className="min-w-[220px] leading-tight">
-      <div className="font-medium">{d.nome ?? '—'}</div>
-      <div className="mt-0.5 text-xs text-apagado">
-        {nasc ? `Nasc. ${nasc}` : 'Nasc. —'}{' · '}{d.nome_mae ? `Mãe: ${d.nome_mae}` : 'Mãe: —'}
-      </div>
-      <div className="text-xs text-apagado">
-        {d.empresa ?? 'Empresa —'}{tempo ? ` · ${tempo} de empresa (desde ${dataBr(d.admissao)})` : ''}
-      </div>
-    </div>
-  );
+  return <span className="font-medium">{d.nome ?? '—'}</span>;
 }

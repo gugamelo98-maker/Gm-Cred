@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2, RefreshCw } from 'lucide-react';
 import { Etiqueta, Kpi, Titulo, Vazio } from '@/componentes/ui';
 import { brl, fmtCpf, fmtTel } from '@/util/formato';
-import { Cadastro, tempoEmpresa } from '@/telas/higienizacaohub/Cadastro';
+import { Cadastro } from '@/telas/higienizacaohub/Cadastro';
 import { hubHig, type LeadLeilao, type OfertaHig } from '@/api/higienizacaoHub';
 
 function Oferta({ o }: { o: OfertaHig | null }) {
@@ -25,9 +25,9 @@ const dataBr = (s: string) => {
 function exportarCsv(leads: LeadLeilao[], comTel: boolean, arquivo: string) {
   const cel = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const of = (o: OfertaHig | null) => o ? [o.banco, o.valor, o.parcela, o.prazo, o.comissao] : ['', '', '', '', ''];
-  const cab = ['CPF', ...(comTel ? ['Telefone (Ágil)'] : []), 'Nome', 'Nascimento', 'Nome da mãe', 'Empresa', 'Admissão', 'Tempo de empresa', 'Aprovado em', 'CLT banco', 'CLT valor', 'CLT parcela', 'CLT prazo', 'CLT comissão',
+  const cab = ['CPF', ...(comTel ? ['Telefone (Ágil)'] : []), 'Nome', 'Aprovado em', 'CLT banco', 'CLT valor', 'CLT parcela', 'CLT prazo', 'CLT comissão',
     'FGTS banco', 'FGTS valor', 'FGTS parcela', 'FGTS prazo', 'FGTS comissão', 'Lote', 'Data'];
-  const linhas = leads.map(l => [l.cpf, ...(comTel ? [l.telefone_agil ? fmtTel(l.telefone_agil) : ''] : []), l.nome, l.nascimento, l.nome_mae, l.empresa, l.admissao, tempoEmpresa(l.admissao), l.produto, ...of(l.melhor_clt), ...of(l.melhor_fgts), l.lote_id, dataBr(l.data)]);
+  const linhas = leads.map(l => [l.cpf, ...(comTel ? [l.telefone_agil ? fmtTel(l.telefone_agil) : ''] : []), l.nome, l.produto, ...of(l.melhor_clt), ...of(l.melhor_fgts), l.lote_id, dataBr(l.data)]);
   const csv = '﻿' + [cab, ...linhas].map(r => r.map(cel).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
@@ -87,7 +87,6 @@ function ListaLeads({ tipo }: { tipo: Tipo }) {
   const lista = leads ?? [];
   const nClt = lista.filter(l => l.melhor_clt).length;
   const nFgts = lista.filter(l => l.melhor_fgts).length;
-  const nMae = lista.filter(l => l.nome_mae).length;
 
   return (
     <div>
@@ -106,11 +105,11 @@ function ListaLeads({ tipo }: { tipo: Tipo }) {
 
       {erro && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{erro}</div>}
 
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3">
         <Kpi rotulo="Leads salvos" valor={lista.length} destaque />
         <Kpi rotulo="Com CLT" valor={nClt} />
         <Kpi rotulo="Com FGTS" valor={nFgts} />
-        <Kpi rotulo="Com cadastro completo" valor={nMae} detalhe="nome da mãe e nascimento" />
+        
       </div>
 
       {leads === null ? (
@@ -125,7 +124,7 @@ function ListaLeads({ tipo }: { tipo: Tipo }) {
                 <tr className="border-b border-borda bg-fundo text-xs font-medium text-apagado">
                   <th className="px-4 py-2 text-left">CPF</th>
                   {comTel && <th className="px-4 py-2 text-left">Telefone (Ágil)</th>}
-                  <th className="px-4 py-2 text-left">Cliente</th>
+                  <th className="px-4 py-2 text-left">Nome</th>
                   <th className="px-4 py-2 text-left">Aprovado em</th>
                   <th className="px-4 py-2 text-left">Melhor CLT</th>
                   <th className="px-4 py-2 text-left">Melhor FGTS</th>
@@ -135,8 +134,8 @@ function ListaLeads({ tipo }: { tipo: Tipo }) {
               <tbody>
                 {lista.map(l => (
                   <tr key={l.cpf} className="border-b border-borda/50 last:border-0 hover:bg-fundo/50">
-                    <td className="px-4 py-2 font-mono text-xs text-apagado">{fmtCpf(l.cpf)}</td>
-                    {comTel && <td className="px-4 py-2 font-mono text-xs text-green-600 dark:text-green-400">{l.telefone_agil ? fmtTel(l.telefone_agil) : '—'}</td>}
+                    <td className="px-4 py-2 whitespace-nowrap font-mono text-xs text-apagado">{fmtCpf(l.cpf)}</td>
+                    {comTel && <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-green-600 dark:text-green-400">{l.telefone_agil ? fmtTel(l.telefone_agil) : '—'}</td>}
                     <td className="px-4 py-2"><Cadastro d={l} /></td>
                     <td className="px-4 py-2">
                       <span className="flex gap-1">
