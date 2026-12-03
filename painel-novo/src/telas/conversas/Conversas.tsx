@@ -50,7 +50,7 @@ export default function Conversas() {
   const passa = (c: Cliente, f: Filtro) => f === 'todas' || (f === 'meus' && (c.responsavel === eu.id || !c.responsavel)) || (f === 'nao_lidas' && c.naoLidas > 0) || (f === 'minhas' && c.responsavel === eu.id)
     || (f === 'sem_resp' && !c.responsavel) || (f === 'humano' && c.atendente !== 'ia') || (f === 'ia' && c.atendente === 'ia');
   // pagos e perdidos saem da lista de conversas (só voltam se o cliente mandar mensagem nova)
-  const ativas = useMemo(() => visiveis.filter(c => (!['perdido', 'posvenda'].includes(c.etapa) || c.naoLidas > 0) && (!resp || c.responsavel === resp)), [visiveis, resp]);
+  const ativas = useMemo(() => visiveis.filter(c => !c.semConversa && (!['perdido', 'posvenda'].includes(c.etapa) || c.naoLidas > 0) && (!resp || c.responsavel === resp)), [visiveis, resp]);
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase(), qd = q.replace(/\D/g, '');
     return [...ativas, ...(atual && !ativas.includes(atual) ? [atual] : [])]

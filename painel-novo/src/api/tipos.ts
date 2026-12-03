@@ -27,6 +27,9 @@ export interface Cliente {
   admissao?: string | null;
   empresa?: string | null;
   empresaInicio?: string | null;
+  nomeMae?: string | null;
+  /** lead da higienização ainda sem mensagem: é só cadastro, não aparece em Conversas */
+  semConversa?: boolean;
   contratosAtivos?: number | null;
   /** o que cada banco respondeu na última consulta do Motor, quando recusou */
   motivoRecusa?: string | null;
