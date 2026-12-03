@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Pause, Play, RefreshCw, Save } from 'lucide-react';
+import { Loader2, Pause, Play, RefreshCw, Save, X } from 'lucide-react';
 import { Etiqueta, Kpi, Titulo, Vazio } from '@/componentes/ui';
 import { brl, fmtCpf, fmtTel } from '@/util/formato';
-import { disparoHig, type EstadoDisparoHig } from '@/api/disparoHig';
+import { disparoHig, type BotaoHig, type EstadoDisparoHig } from '@/api/disparoHig';
 
 const VARS = [
   { v: '{nome}', d: 'primeiro nome do cliente' },
@@ -29,6 +29,10 @@ export default function DisparoHig() {
   const [hFim, setHFim] = useState(20);
   const [intervalo, setIntervalo] = useState(2);
   const [sujo, setSujo] = useState(false);
+  const [imagem, setImagem] = useState('');
+  const [rodape, setRodape] = useState('');
+  const [botoes, setBotoes] = useState<BotaoHig[]>([]);
+  const [aviso, setAviso] = useState('');
   const area = useRef<HTMLTextAreaElement>(null);
 
   const aplicar = useCallback((r: EstadoDisparoHig, form: boolean) => {
@@ -36,6 +40,9 @@ export default function DisparoHig() {
     if (form) {
       setTexto(r.campanha.texto || ''); setNumeros(r.campanha.numeros || []);
       setHIni(r.campanha.hora_inicio); setHFim(r.campanha.hora_fim); setIntervalo(r.campanha.intervalo_min); setSujo(false);
+      const x = r.campanha.extra || {};
+      setImagem(x.imagem || ''); setRodape(x.rodape || '');
+      setBotoes((x.botoes || []).map(b => ({ tipo: b.tipo === 'link' ? 'link' : 'resposta', texto: b.texto || '', url: b.url || '' })));
     }
   }, []);
 
@@ -55,7 +62,35 @@ export default function DisparoHig() {
     setOcupado(false);
   };
 
-  const salvar = () => acao(() => disparoHig.salvar({ texto, numeros, hora_inicio: hIni, hora_fim: hFim, intervalo_min: intervalo }), true);
+  const validar = () => {
+    if (texto.trim().length < 15) return 'Escreva a mensagem (pelo menos 15 letras).';
+    for (const b of botoes) {
+      if (!b.texto.trim()) return 'Tem botão sem texto.';
+      if (b.tipo === 'link' && !/^https?:\/\/\S+$/.test((b.url || '').trim())) return `O link do botão “${b.texto}” precisa começar com https://`;
+    }
+    if (imagem && !botoes.length) return 'A imagem só vai junto com pelo menos 1 botão.';
+    return '';
+  };
+  const salvar = () => {
+    const v = validar(); if (v) { setAviso('⚠️ ' + v); return; }
+    setAviso('');
+    const extra = { imagem: imagem || '', rodape: rodape.trim(), botoes: botoes.map(b => ({ tipo: b.tipo, texto: b.texto.trim(), url: (b.url || '').trim() })) };
+    return acao(() => disparoHig.salvar({ texto, numeros, hora_inicio: hIni, hora_fim: hFim, intervalo_min: intervalo, extra }), true);
+  };
+  const enviarImagem = (f: File) => {
+    const img = new Image(), u = URL.createObjectURL(f);
+    setAviso('Enviando imagem…');
+    img.onload = async () => {
+      URL.revokeObjectURL(u);
+      const k = Math.min(1, 1080 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      try { setImagem(await disparoHig.imagem(c.toDataURL('image/jpeg', 0.85).split(',')[1])); setSujo(true); setAviso(''); }
+      catch (x) { setAviso('⚠️ ' + (x as Error).message); }
+    };
+    img.src = u;
+  };
+  const mudaBotao = (i: number, b: Partial<BotaoHig>) => { setBotoes(botoes.map((x, j) => j === i ? { ...x, ...b } : x)); setSujo(true); };
 
   const ligar = async () => {
     if (sujo) { alert('Salve as alterações antes de ligar.'); return; }
@@ -121,8 +156,35 @@ export default function DisparoHig() {
           </div>
           <textarea ref={area} className="campo min-h-48 font-mono text-sm" value={texto} onChange={ev => { setTexto(ev.target.value); setSujo(true); }} />
           <p className="mt-1 text-xs text-apagado">{'{nome}'} = primeiro nome · {'{valor}'} = valor liberado no Motor · {'{saudacao}'} = bom dia/boa tarde/boa noite</p>
-          <h3 className="mb-1 mt-4 text-xs font-medium text-apagado">Prévia</h3>
-          <div className="whitespace-pre-wrap rounded-lg bg-fundo px-3 py-2 text-sm">{previa(texto) || '—'}</div>
+
+          <h3 className="mb-1 mt-4 text-sm font-medium">Imagem <span className="text-xs font-normal text-apagado">(vai junto com os botões)</span></h3>
+          <div className="mb-3 flex items-center gap-2">
+            {imagem && <><img src={imagem} alt="" className="h-16 rounded" /><button className="bt bt-sm" onClick={() => { setImagem(''); setSujo(true); }}>Remover</button></>}
+            <label className="bt bt-sm cursor-pointer">{imagem ? 'Trocar' : '+ Escolher imagem'}<input type="file" accept="image/*" hidden onChange={ev => ev.target.files?.[0] && enviarImagem(ev.target.files[0])} /></label>
+          </div>
+
+          <h3 className="mb-1 text-sm font-medium">Botões <span className="text-xs font-normal text-apagado">(até 3)</span></h3>
+          {botoes.map((b, i) => (
+            <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
+              <select className="campo w-auto" value={b.tipo} onChange={ev => mudaBotao(i, { tipo: ev.target.value as BotaoHig['tipo'] })}>
+                <option value="link">Abrir link</option><option value="resposta">Resposta rápida</option>
+              </select>
+              <input className="campo w-40" maxLength={20} placeholder={b.tipo === 'link' ? 'SIMULAR' : 'BLOQUEAR'} value={b.texto} onChange={ev => mudaBotao(i, { texto: ev.target.value })} />
+              {b.tipo === 'link' && <input className="campo min-w-[180px] flex-1" placeholder="https://wa.me/55..." value={b.url || ''} onChange={ev => mudaBotao(i, { url: ev.target.value })} />}
+              <button className="bt bt-sm" aria-label="Tirar botão" onClick={() => { setBotoes(botoes.filter((_, j) => j !== i)); setSujo(true); }}><X size={14} /></button>
+            </div>
+          ))}
+          {botoes.length < 3 && <button className="bt bt-sm mb-2" onClick={() => { setBotoes([...botoes, { tipo: 'link', texto: '', url: '' }]); setSujo(true); }}>+ Adicionar botão</button>}
+          {botoes.length > 0 && <input className="campo mb-2" maxLength={60} placeholder="Rodapé (opcional)" value={rodape} onChange={ev => { setRodape(ev.target.value); setSujo(true); }} />}
+
+          <h3 className="mb-1 mt-3 text-xs font-medium text-apagado">Prévia</h3>
+          <div className="max-w-sm rounded-lg bg-[#e7ffdb] px-3 py-2 text-sm text-gray-900 shadow-sm">
+            {botoes.length > 0 && imagem && <img src={imagem} alt="" className="mb-1 rounded" />}
+            <div className="whitespace-pre-wrap">{previa(texto) || '—'}</div>
+            {botoes.length > 0 && rodape.trim() && <div className="mt-1 text-xs text-gray-500">{rodape}</div>}
+            {botoes.filter(b => b.texto.trim()).map((b, i) => <div key={i} className="mt-1 border-t border-gray-200 pt-1 text-center text-[#00a884]">{b.texto}</div>)}
+          </div>
+          {aviso && <p className="mt-2 text-xs text-amber-600">{aviso}</p>}
         </section>
 
         <section className="cartao p-4">
