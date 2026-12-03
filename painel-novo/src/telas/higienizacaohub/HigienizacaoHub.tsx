@@ -5,7 +5,7 @@ import { brl, fmtCpf, fmtTel } from '@/util/formato';
 import { hubHig, type OfertaHig, type ResultadoHig, type StatusFila } from '@/api/higienizacaoHub';
 
 const LOTE_HUB = 100;
-const POLL_MS = 8000;
+const POLL_MS = 5000;
 const CHAVE_LOTE = 'gm_hub_lote';
 
 type Fase = 'carregando' | 'idle' | 'extraindo' | 'higienizando' | 'concluido' | 'pausado' | 'encerrado';
@@ -144,7 +144,10 @@ export default function HigienizacaoHub() {
   const total   = status?.total ?? 0;
   const semTel  = status?.sem_telefone ?? 0;
   const aguard  = status?.aguardando ?? 0;
-  const pct     = total ? Math.round((proc / total) * 100) : 0;
+  const fila    = status?.na_fila ?? 0;
+  const consult = proc + aguard;
+  const pct     = total ? Math.round((consult / total) * 100) : 0;
+  const pctFim  = total ? Math.round((proc / total) * 100) : 0;
 
   const comMargem  = status?.resultados.filter(r => r.status === 'com_margem') ?? [];
   const comContato = comMargem.filter(r => r.telefone_agil);
@@ -189,16 +192,16 @@ export default function HigienizacaoHub() {
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <Kpi rotulo="Processados" valor={proc} detalhe={total ? `de ${total}` : '—'} />
+            <Kpi rotulo="Já passaram no Motor" valor={consult} detalhe={total ? `de ${total} · ${proc} finalizados` : '—'} />
             <Kpi rotulo="Com margem" valor={com} detalhe={com ? `${nClt} CLT · ${nFgts} FGTS` : '—'} destaque />
             <Kpi rotulo="Aguardando bancos" valor={aguard} detalhe="FGTS/CLT ainda respondendo" />
-            <Kpi rotulo="Sem telefone" valor={semTel} detalhe="vai para Leads sem contato" />
-            <Kpi rotulo="Progresso" valor={`${pct}%`} detalhe={
-              fase === 'higienizando' ? 'em andamento' :
+            <Kpi rotulo="Na fila" valor={fila} detalhe={
+              fase === 'higienizando' ? 'ainda não consultados' :
               fase === 'pausado'      ? 'pausado' :
               fase === 'concluido'    ? 'concluído' :
               fase === 'encerrado'    ? 'encerrado' : '—'
             } />
+            <Kpi rotulo="Sem telefone" valor={semTel} detalhe="vai para Leads sem contato" />
           </div>
 
           {ativo || fase === 'concluido' || fase === 'encerrado' ? (
@@ -210,10 +213,11 @@ export default function HigienizacaoHub() {
                   {fase === 'concluido' && <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><CheckCircle size={11} /> Concluído</span>}
                   {fase === 'encerrado' && 'Encerrado'}
                 </span>
-                <span>{proc}/{total} CPFs</span>
+                <span>{consult}/{total} no Motor · {proc} finalizados · {pct}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-fundo">
-                <div className="h-full rounded-full bg-marca transition-all duration-500" style={{ width: `${pct}%` }} />
+              <div className="relative h-2 overflow-hidden rounded-full bg-fundo">
+                <div className="absolute inset-y-0 left-0 rounded-full bg-marca/30 transition-all duration-500" style={{ width: `${pct}%` }} />
+                <div className="absolute inset-y-0 left-0 rounded-full bg-marca transition-all duration-500" style={{ width: `${pctFim}%` }} />
               </div>
             </div>
           ) : null}
