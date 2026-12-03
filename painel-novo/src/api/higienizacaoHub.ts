@@ -1,0 +1,84 @@
+const N8N = (import.meta.env.VITE_N8N_WEBHOOK as string | undefined) || 'https://rarelookingorca-n8n.cloudfy.live/webhook';
+
+const WH_EXTRAIR  = N8N + '/hub-credito-leads';
+const WH_FILA     = N8N + '/hub-hig-fila';
+const PROXY_AGIL  = 'https://wpp.gmcredconsignado.com.br/agil';
+
+async function post<T>(url: string, body: object): Promise<T> {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+export interface LeadHub {
+  cpf: string;
+  nome: string;
+  matricula: string;
+  dataNascimento: string;
+  dataAdmissao: string;
+  valorLiberado: number;
+  hubId: string;
+  hubExpiracao: string;
+}
+
+export interface ResultadoHig {
+  cpf: string;
+  nome: string | null;
+  status: 'com_margem' | 'sem_margem' | 'sem_cadastro' | 'erro';
+  banco_escolhido: string | null;
+  comissao: number | null;
+  valor_liberado: number | null;
+  parcela: number | null;
+  prazo: number | null;
+  telefone_agil: string | null;
+  erro: string | null;
+}
+
+export interface StatusFila {
+  lote: string;
+  estado: 'rodando' | 'pausado' | 'concluido' | 'encerrado';
+  total: number;
+  processados: number;
+  com_margem: number;
+  sem_telefone: number;
+  na_fila: number;
+  resultados: ResultadoHig[];
+  token_agil_expirado?: boolean;
+}
+
+export const hubHig = {
+  extrair: (limite: number) =>
+    post<{ success: boolean; leads: LeadHub[]; error?: string }>(WH_EXTRAIR, {
+      source: 'painel_hig', limite,
+    }),
+
+  criarFila: (cpfs: string[]) =>
+    post<{ ok: boolean; lote: string; total: number; erro?: string }>(WH_FILA, { acao: 'criar', cpfs }),
+
+  status: (lote?: string) =>
+    post<StatusFila | null>(WH_FILA, { acao: 'status', lote }),
+
+  pausar: (lote: string) =>
+    post<StatusFila>(WH_FILA, { acao: 'pausar', lote }),
+
+  retomar: (lote: string) =>
+    post<StatusFila>(WH_FILA, { acao: 'retomar', lote }),
+
+  parar: (lote: string) =>
+    post<StatusFila>(WH_FILA, { acao: 'encerrar', lote }),
+
+  buscarTelefoneAgil: async (cpf: string, token: string): Promise<string | null> => {
+    try {
+      const r = await fetch(`${PROXY_AGIL}/inss-shopkeeper/customer?cpf=${cpf}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (r.status === 401 || r.status === 403) throw new Error('token_expirado');
+      if (!r.ok) return null;
+      const d = await r.json();
+      return (d?.data?.cellphone as string | undefined) ?? null;
+    } catch (e) {
+      if ((e as Error).message === 'token_expirado') throw e;
+      return null;
+    }
+  },
+};
