@@ -257,7 +257,8 @@ export default function HigienizacaoHub() {
           {semContato.length > 0 && (
             <div className="cartao overflow-hidden">
               <div className="border-b border-borda px-4 py-3 font-medium text-apagado">
-                Leads sem contato ({semContato.length}): com margem, mas sem telefone
+                Leads sem contato ({semContato.length}): com margem, mas sem telefone da Ágil.{' '}
+                <a href="/leads-leilao" className="text-marca hover:underline">Ficam salvos em Leads com saldo leilão</a>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -268,6 +269,7 @@ export default function HigienizacaoHub() {
                       <th className="px-4 py-2 text-left">Aprovado em</th>
                       <th className="px-4 py-2 text-left">Melhor CLT</th>
                       <th className="px-4 py-2 text-left">Melhor FGTS</th>
+                      <th className="px-4 py-2 text-left">Outro telefone (não Ágil)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -278,6 +280,9 @@ export default function HigienizacaoHub() {
                         <td className="px-4 py-2"><Produto r={r} /></td>
                         <td className="px-4 py-2"><Oferta o={r.melhor_clt} /></td>
                         <td className="px-4 py-2"><Oferta o={r.melhor_fgts} /></td>
+                        <td className="px-4 py-2 font-mono text-xs text-apagado">
+                          {r.telefone_motor ? fmtTel(r.telefone_motor) : r.agil_consultado ? '—' : 'consultando Ágil…'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

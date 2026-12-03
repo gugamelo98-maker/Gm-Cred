@@ -43,9 +43,23 @@ export interface ResultadoHig {
   parcela: number | null;
   prazo: number | null;
   telefone_agil: string | null;
+  telefone_motor?: string | null;
+  agil_consultado?: boolean;
   erro: string | null;
   melhor_clt: OfertaHig | null;
   melhor_fgts: OfertaHig | null;
+}
+
+export interface LeadLeilao {
+  cpf: string;
+  nome: string | null;
+  produto: 'CLT' | 'FGTS' | 'CLT + FGTS' | null;
+  melhor_clt: OfertaHig | null;
+  melhor_fgts: OfertaHig | null;
+  telefone_motor: string | null;
+  agil_consultado: boolean | null;
+  lote_id: string;
+  data: string;
 }
 
 export interface StatusFila {
@@ -81,6 +95,9 @@ export const hubHig = {
 
   parar: (lote: string) =>
     post<StatusFila>(WH_FILA, { acao: 'encerrar', lote }),
+
+  leilao: () =>
+    post<{ ok: boolean; leads: LeadLeilao[] } | null>(WH_FILA, { acao: 'leilao' }),
 
   buscarTelefoneAgil: async (cpf: string, token: string): Promise<string | null> => {
     try {
