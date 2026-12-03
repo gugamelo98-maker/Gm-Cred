@@ -19,7 +19,9 @@ export default function HigienizacaoHub() {
 
   // retoma lote em andamento ao montar
   useEffect(() => {
-    hubHig.status().then(s => {
+    const loteSalvo = (() => { try { return localStorage.getItem('gm_hub_lote') || ''; } catch { return ''; } })();
+    if (!loteSalvo) return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    hubHig.status(loteSalvo).then(s => {
       if (!s) return;
       setLote(s.lote);
       setStatus(s);
@@ -65,6 +67,7 @@ export default function HigienizacaoHub() {
       if (!fila.ok) throw new Error(fila.erro ?? 'Falha ao criar fila');
 
       setLote(fila.lote);
+      try { localStorage.setItem('gm_hub_lote', fila.lote); } catch { /* ignora */ }
       setFase('higienizando');
       agendar(fila.lote);
     } catch (e) {

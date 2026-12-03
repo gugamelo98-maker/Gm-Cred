@@ -7,7 +7,9 @@ const PROXY_AGIL  = 'https://wpp.gmcredconsignado.com.br/agil';
 async function post<T>(url: string, body: object): Promise<T> {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
+  const text = await r.text();
+  if (!text.trim()) return null as T;
+  return JSON.parse(text);
 }
 
 export interface LeadHub {
