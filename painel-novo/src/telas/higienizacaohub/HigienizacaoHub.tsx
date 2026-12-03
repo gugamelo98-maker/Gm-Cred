@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle, Loader2, Pause, Play, Square, Zap } from 'lucide-react';
 import { Etiqueta, Kpi, Titulo } from '@/componentes/ui';
 import { brl, fmtCpf, fmtTel } from '@/util/formato';
-import { hubHig, type ResultadoHig, type StatusFila } from '@/api/higienizacaoHub';
+import { hubHig, type StatusFila } from '@/api/higienizacaoHub';
 
 const LOTE_HUB = 100;
 const POLL_MS = 8000;
