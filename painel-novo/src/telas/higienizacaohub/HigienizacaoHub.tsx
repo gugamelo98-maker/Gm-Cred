@@ -90,7 +90,8 @@ export default function HigienizacaoHub() {
     try { localStorage.setItem(CHAVE_LOTE, s.lote); } catch { /* ignora */ }
     const f = faseDe(s);
     setFase(f);
-    if (f === 'higienizando') agendar(s.lote);
+    // automático: segue consultando para mostrar o próximo lote quando este acabar
+    agendar(s.lote);
   }
 
   function agendar(id: string) {

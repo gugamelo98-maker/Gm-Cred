@@ -2,6 +2,7 @@ const N8N = (import.meta.env.VITE_N8N_WEBHOOK as string | undefined) || 'https:/
 
 const WH_EXTRAIR  = N8N + '/hub-credito-leads';
 const WH_FILA     = N8N + '/hub-hig-fila';
+const WH_ATUAL    = N8N + '/hub-hig-atual';
 const PROXY_AGIL  = 'https://wpp.gmcredconsignado.com.br/agil';
 
 async function post<T>(url: string, body: object): Promise<T> {
@@ -93,8 +94,9 @@ export const hubHig = {
   criarFila: (cpfs: string[]) =>
     post<{ ok: boolean; lote: string; total: number; erro?: string }>(WH_FILA, { acao: 'criar', cpfs }),
 
-  status: (lote?: string) =>
-    post<StatusFila | null>(WH_FILA, { acao: 'status', lote }),
+  /** sempre o lote que está sendo higienizado agora (a higienização é automática) */
+  status: (_lote?: string) =>
+    post<StatusFila | null>(WH_ATUAL, {}),
 
   pausar: (lote: string) =>
     post<StatusFila>(WH_FILA, { acao: 'pausar', lote }),
