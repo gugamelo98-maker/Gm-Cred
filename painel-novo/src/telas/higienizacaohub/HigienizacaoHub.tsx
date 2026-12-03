@@ -7,18 +7,7 @@ import { hubHig, type ResultadoHig, type StatusFila } from '@/api/higienizacaoHu
 const LOTE_HUB = 100;
 const POLL_MS = 8000;
 
-function tokenAgil(): string {
-  try { return JSON.parse(localStorage.getItem('gm_agil_token') || 'null') ?? ''; } catch { return ''; }
-}
-
 type Fase = 'idle' | 'extraindo' | 'higienizando' | 'concluido' | 'pausado' | 'encerrado';
-
-const STATUS_LABEL: Record<ResultadoHig['status'], { txt: string; cor: 'verde' | 'amarelo' | 'cinza' | 'vermelho' }> = {
-  com_margem:   { txt: 'Com margem',    cor: 'verde'    },
-  sem_margem:   { txt: 'Sem margem',    cor: 'amarelo'  },
-  sem_cadastro: { txt: 'Sem cadastro',  cor: 'cinza'    },
-  erro:         { txt: 'Erro',          cor: 'vermelho' },
-};
 
 export default function HigienizacaoHub() {
   const [fase, setFase]       = useState<Fase>('idle');
