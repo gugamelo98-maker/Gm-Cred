@@ -106,7 +106,7 @@ export const hubHig = {
     post<StatusFila>(WH_FILA, { acao: 'encerrar', lote }),
 
   leilao: () =>
-    post<{ ok: boolean; sem_telefone: LeadLeilao[]; com_telefone: LeadLeilao[] } | null>(WH_FILA, { acao: 'leilao' }),
+    post<{ ok: boolean; sem_telefone: LeadLeilao[]; com_telefone: LeadLeilao[]; totais?: { extraidos: number; processados: number; com_saldo: number } } | null>(WH_FILA, { acao: 'leilao' }),
 
   buscarTelefoneAgil: async (cpf: string, token: string): Promise<string | null> => {
     try {

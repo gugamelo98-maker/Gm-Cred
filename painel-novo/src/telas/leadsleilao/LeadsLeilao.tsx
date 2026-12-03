@@ -62,6 +62,7 @@ function ListaLeads({ tipo }: { tipo: Tipo }) {
   const [leads, setLeads] = useState<LeadLeilao[] | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState('');
+  const [totais, setTotais] = useState<{ extraidos: number; processados: number; com_saldo: number } | null>(null);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -71,6 +72,7 @@ function ListaLeads({ tipo }: { tipo: Tipo }) {
         const r = await hubHig.leilao();
         // separação rígida: cada aba só recebe a sua lista
         const l = (comTel ? r?.com_telefone : r?.sem_telefone) ?? [];
+        setTotais(r?.totais ?? null);
         setLeads(comTel ? l.filter(x => !!x.telefone_agil) : l.filter(x => !x.telefone_agil && x.agil_consultado));
         setCarregando(false);
         return;
@@ -104,6 +106,18 @@ function ListaLeads({ tipo }: { tipo: Tipo }) {
       />
 
       {erro && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{erro}</div>}
+
+      {comTel && totais && (() => {
+        const p = (a: number, b: number) => b ? `${((a / b) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—';
+        return (
+          <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Kpi rotulo="Extraídos do Hub" valor={totais.extraidos} detalhe={`${totais.processados} já passaram no Motor`} />
+            <Kpi rotulo="Com saldo" valor={totais.com_saldo} detalhe={`${p(totais.com_saldo, totais.extraidos)} dos extraídos`} />
+            <Kpi rotulo="Com saldo e telefone da Ágil" valor={p(lista.length, totais.extraidos)} destaque
+              detalhe={`${lista.length} de ${totais.extraidos} extraídos · ${p(lista.length, totais.com_saldo)} dos com saldo`} />
+          </div>
+        );
+      })()}
 
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3">
         <Kpi rotulo="Leads salvos" valor={lista.length} destaque />
