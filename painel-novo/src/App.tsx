@@ -22,12 +22,13 @@ import TempoCasa from '@/telas/tempocasa/TempoCasa';
 import AgilLote from '@/telas/agillote/AgilLote';
 import HigienizacaoHub from '@/telas/higienizacaohub/HigienizacaoHub';
 import LeadsLeilao, { LeadsSemTelefone } from '@/telas/leadsleilao/LeadsLeilao';
+import DisparoHig from '@/telas/disparohig/DisparoHig';
 
 const TELAS: [string, () => ReactElement][] = [
   ['/bi', () => <BI />], ['/pipeline', () => <Pipeline />], ['/tempo-de-casa', () => <TempoCasa />], ['/clientes', () => <Clientes />], ['/conversas', () => <Conversas />],
   ['/motor', () => <Motor />], ['/leads', () => <LeadsDoDia />], ['/disparos', () => <Disparos />], ['/numeros', () => <Numeros />], ['/maturador', () => <Maturador />],
   ['/indicacoes', () => <Indicacoes />], ['/financeiro', () => <Financeiro />], ['/usuarios', () => <Usuarios />], ['/comissoes', () => <Comissoes />], ['/ao-vivo', () => <AoVivo />],
-  ['/agil-lote', () => <AgilLote />], ['/higienizacao-hub', () => <HigienizacaoHub />], ['/leads-sem-telefone', () => <LeadsSemTelefone />], ['/leads-leilao', () => <LeadsLeilao />],
+  ['/agil-lote', () => <AgilLote />], ['/higienizacao-hub', () => <HigienizacaoHub />], ['/leads-sem-telefone', () => <LeadsSemTelefone />], ['/leads-leilao', () => <LeadsLeilao />], ['/disparo-higienizacao', () => <DisparoHig />],
 ];
 
 function Rotas() {
