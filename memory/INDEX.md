@@ -1,7 +1,6 @@
-# Memória GM CRED V1
-1. Identifique a branch atual com git branch --show-current.
-2. Consulte BRANCHES.md e CURRENT_STATE.md.
-3. Use python scripts/memory.py build e python scripts/memory.py search <termo> para localizar arquivos rastreados na branch atual.
-4. Leia apenas trechos relevantes; valide no código antes de editar.
-5. Ao concluir, atualize CURRENT_STATE.md com commit, arquivos, testes e pendências; registre decisões em DECISIONS.md.
-6. Nunca registre credenciais, dados de clientes ou conteúdo de .env. Não trate documentação como fonte superior ao código.
+# GM CRED Memory
+1. Identifique branch e git status. Leia CURRENT_STATE.md; consulte BRANCHES.md e PROJECT_MAP.md somente se necessário.
+2. Use MCP search_code ou python scripts/memory.py search <termo> para localizar símbolos. Consulte apenas os trechos necessários; confirme no código.
+3. Para SQL consulte DATABASE.md; para n8n WORKFLOWS.md. Mapas são preliminares, não prova de implantação.
+4. Ao concluir execute python scripts/memory.py build e registre resumo em CURRENT_STATE.md: branch, alterações, testes e próximo passo. Não publique dados sensíveis; mantenha detalhes internos localmente.
+5. Não carregue todos os documentos por padrão. Não confunda memória com código fonte.
